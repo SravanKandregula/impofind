@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --bg-page: #000000;
+  --bg-card: #0b0b0e;
+  --bg-elevated: #141419;
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-strong: rgba(255, 255, 255, 0.26);
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --accent-primary: #f59e0b;
+  --accent-primary-hover: #fbbf24;
+  --status-online: #10b981;
+  --status-offline: #f43f5e;
+  --status-warn: #f59e0b;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-block-size: 100dvh;
+  background-color: var(--bg-page);
+  color: var(--text-primary);
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  overflow-wrap: break-word;
+}
+
+body {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+input,
+select,
+textarea {
+  font-size: 16px;
+  font-family: inherit;
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+}
+
+button,
+a[role="button"],
+input,
+select {
+  min-block-size: 44px;
+}
+
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.surface-card {
+  background-color: rgba(12, 15, 22, 0.92);
+  border: 1px solid var(--border-subtle);
+  border-radius: 16px;
+}
+
+.wire-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  padding: 0.625rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 100ms ease;
+}
+
+.wire-btn:hover {
+  background-color: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.42);
+}
+
+.wire-btn:active {
+  transform: scale(0.99);
+}
+
+.wire-btn-primary {
+  background-color: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: #140d00;
+  font-weight: 700;
+}
+
+.wire-btn-primary:hover {
+  background-color: var(--accent-primary-hover);
+  border-color: var(--accent-primary-hover);
+}
+
+.wire-btn-danger {
+  background-color: rgba(244, 63, 94, 0.14);
+  border-color: rgba(244, 63, 94, 0.55);
+  color: #fda4af;
+}
+
+.wire-btn-danger:hover {
+  background-color: rgba(244, 63, 94, 0.25);
+  border-color: #f43f5e;
+  color: #ffffff;
+}
+
+.wire-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Native <dialog> modal rules */
+dialog.impofind-dialog {
+  margin: auto;
+  width: min(92vw, 32rem);
+  max-height: 88dvh;
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: 16px;
+  background-color: var(--bg-card);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+dialog.impofind-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+dialog.impofind-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.impofind-dialog::backdrop {
+  background-color: rgba(0, 0, 0, 0.76);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}

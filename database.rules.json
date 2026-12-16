@@ -1,0 +1,50 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "roomCodes": {
+      ".read": false,
+      ".write": false
+    },
+    "rooms": {
+      "$roomId": {
+        "public": {
+          ".read": "auth != null && root.child('rooms/' + $roomId + '/members/' + auth.uid).val() === true",
+          ".write": false
+        },
+        "members": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": false
+          }
+        },
+        "presence": {
+          "$uid": {
+            ".read": "auth != null && root.child('rooms/' + $roomId + '/members/' + auth.uid).val() === true",
+            ".write": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/members/' + auth.uid).val() === true"
+          }
+        },
+        "privateAssignments": {
+          "$roundIndex": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/members/' + auth.uid).val() === true",
+              ".write": false
+            }
+          }
+        },
+        "privateVotes": {
+          "$roundIndex": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid && root.child('rooms/' + $roomId + '/members/' + auth.uid).val() === true",
+              ".write": false
+            }
+          }
+        },
+        "serverOnly": {
+          ".read": false,
+          ".write": false
+        }
+      }
+    }
+  }
+}

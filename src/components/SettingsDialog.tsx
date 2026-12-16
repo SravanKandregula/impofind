@@ -1,0 +1,234 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { ModalDialog } from "@/components/ModalDialog";
+import { GAME_LIMITS } from "@/lib/config";
+import type {
+  GameMode,
+  ImposterCount,
+  RoomSettings,
+  WordSelectionMode,
+} from "@/types/game";
+
+interface SettingsDialogProps {
+  open: boolean;
+  onClose: () => void;
+  settings: RoomSettings;
+  editable: boolean;
+  busy?: boolean;
+  onSave: (nextSettings: RoomSettings) => void | Promise<void>;
+  onCloseRoom?: () => Promise<void>;
+}
+
+export function SettingsDialog({
+  open,
+  onClose,
+  settings,
+  editable,
+  busy = false,
+  onSave,
+  onCloseRoom,
+}: SettingsDialogProps) {
+  const [draft, setDraft] = useState<RoomSettings>(settings);
+  const [confirmClose, setConfirmClose] = useState(false);
+
+  useEffect(() => {
+    if (open) {
+      setDraft(settings);
+      setConfirmClose(false);
+    }
+  }, [open, settings]);
+
+  // Sync draft when dialog opens with updated room settings.
+  const current = editable ? draft : settings;
+
+  return (
+    <ModalDialog
+      open={open}
+      onClose={() => {
+        setDraft(settings);
+        setConfirmClose(false);
+        onClose();
+      }}
+      title="Game Settings"
+    >
+      <div className="space-y-4">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="modal-mode" className="block text-xs font-medium text-slate-300">
+              Play Mode
+            </label>
+            <select
+              id="modal-mode"
+              disabled={!editable || busy}
+              value={current.gameMode}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  gameMode: e.target.value as GameMode,
+                })
+              }
+              className="w-full px-3 py-2 text-sm"
+            >
+              <option value="local">Local (No timer)</option>
+              <option value="online">Online (45s turn)</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="modal-imposters" className="block text-xs font-medium text-slate-300">
+              Imposters
+            </label>
+            <select
+              id="modal-imposters"
+              disabled={!editable || busy}
+              value={current.imposterCount}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  imposterCount: Number(e.target.value) as ImposterCount,
+                })
+              }
+              className="w-full px-3 py-2 text-sm"
+            >
+              <option value={1}>1 Imposter</option>
+              <option value={2}>2 Imposters</option>
+              <option value={3}>3 Imposters</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="modal-rounds" className="block text-xs font-medium text-slate-300">
+              Rounds (1–{GAME_LIMITS.MAX_SPEAKING_ROUNDS})
+            </label>
+            <input
+              id="modal-rounds"
+              type="number"
+              disabled={!editable || busy}
+              min={GAME_LIMITS.MIN_SPEAKING_ROUNDS}
+              max={GAME_LIMITS.MAX_SPEAKING_ROUNDS}
+              value={current.speakingRounds}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  speakingRounds: Number(e.target.value),
+                })
+              }
+              className="w-full px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="modal-vote-sec" className="block text-xs font-medium text-slate-300">
+              Voting Timer (sec)
+            </label>
+            <input
+              id="modal-vote-sec"
+              type="number"
+              disabled={!editable || busy}
+              min={GAME_LIMITS.MIN_VOTING_DURATION_SECONDS}
+              max={GAME_LIMITS.MAX_VOTING_DURATION_SECONDS}
+              value={current.votingDurationSeconds}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  votingDurationSeconds: Number(e.target.value),
+                })
+              }
+              className="w-full px-3 py-2 text-sm"
+            />
+          </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="modal-word-mode" className="block text-xs font-medium text-slate-300">
+            Word Selection
+          </label>
+          <select
+            id="modal-word-mode"
+            disabled={!editable || busy}
+            value={current.wordSelectionMode}
+            onChange={(e) =>
+              setDraft({
+                ...draft,
+                wordSelectionMode: e.target.value as WordSelectionMode,
+              })
+            }
+            className="w-full px-3 py-2 text-sm"
+          >
+            <option value="automatic">Automatic (Curated Bank)</option>
+            <option value="manual">Manual (Player Setter)</option>
+          </select>
+        </div>
+
+        {!editable ? (
+          <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-400">
+            Only the host can edit settings while in Lobby.
+          </p>
+        ) : (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              void Promise.resolve(
+                onSave({
+                  ...draft,
+                  onlineTurnDurationSeconds:
+                    GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
+                })
+              ).then(() => onClose());
+            }}
+            className="wire-btn wire-btn-primary w-full"
+          >
+            {busy ? "Saving..." : "Apply Settings"}
+          </button>
+        )}
+
+        {onCloseRoom ? (
+          <div className="border-t border-white/10 pt-3">
+            {!confirmClose ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmClose(true)}
+                className="wire-btn wire-btn-danger w-full"
+              >
+                Close Room for Everyone
+              </button>
+            ) : (
+              <div className="space-y-2 rounded-xl border border-rose-500/40 bg-rose-950/20 p-3">
+                <p className="text-xs text-rose-300">
+                  Close this room now? The room code will be permanently deactivated.
+                </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      void onCloseRoom().then(() => {
+                        setConfirmClose(false);
+                        onClose();
+                      });
+                    }}
+                    className="wire-btn wire-btn-danger"
+                  >
+                    Confirm Close
+                  </button>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => setConfirmClose(false)}
+                    className="wire-btn"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : null}
+      </div>
+    </ModalDialog>
+  );
+}

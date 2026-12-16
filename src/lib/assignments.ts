@@ -1,0 +1,179 @@
+import { randomInt } from "node:crypto";
+
+import { GAME_LIMITS } from "./config.ts";
+import type { PrivateAssignment, PublicRoomState } from "../types/game";
+import type { StoredRoundWordPair } from "./wordSelection.ts";
+
+export interface ServerAssignmentRecord {
+  roundNumber: number;
+  roundKey: string;
+  imposterIds: string[];
+  imposterWord: string;
+  mainWord: string;
+  rolesByPlayerId: Record<string, "crew" | "imposter">;
+  assignedAt: number;
+}
+
+export interface AssignmentBundle {
+  nextRoom: PublicRoomState;
+  privateAssignmentsByPlayer: Record<string, PrivateAssignment>;
+  serverAssignmentRecord: ServerAssignmentRecord;
+}
+
+export type AssignmentEvaluation =
+  | ({ ok: true } & AssignmentBundle)
+  | { ok: false; status: number; error: string };
+
+export function shuffleItems<T>(
+  items: readonly T[],
+  rng: (maxExclusive: number) => number = (n) => randomInt(0, n)
+): T[] {
+  const copy = [...items];
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = rng(i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j]!;
+    copy[j] = tmp!;
+  }
+  return copy;
+}
+
+export function buildRoundSpeakingOrder(
+  activePlayerIds: readonly string[],
+  roundNumber: number,
+  previousSpeakingOrder: readonly string[],
+  rng: (maxExclusive: number) => number = (n) => randomInt(0, n)
+): string[] {
+  if (roundNumber <= 1 || previousSpeakingOrder.length === 0) {
+    return shuffleItems(activePlayerIds, rng);
+  }
+
+  const activeSet = new Set(activePlayerIds);
+  const filteredPrev = previousSpeakingOrder.filter((id) => activeSet.has(id));
+  const missing = activePlayerIds.filter((id) => !filteredPrev.includes(id));
+  const merged = [...filteredPrev, ...missing];
+
+  if (merged.length <= 1) {
+    return merged;
+  }
+
+  // Rotate starting player by 1 position each subsequent round.
+  return [...merged.slice(1), merged[0]!];
+}
+
+export function getRoundKey(gameNumber: number, roundNumber: number): string {
+  return `${gameNumber}_${roundNumber}`;
+}
+
+export function evaluateWordAssignment(
+  room: PublicRoomState,
+  actorUid: string,
+  wordPair: StoredRoundWordPair | null,
+  now: number,
+  rng: (maxExclusive: number) => number = (n) => randomInt(0, n)
+): AssignmentEvaluation {
+  if (room.phase !== "WORD_ASSIGNMENT") {
+    return {
+      ok: false,
+      status: 409,
+      error: "Room is not waiting for word assignment.",
+    };
+  }
+
+  if (room.hostPlayerId !== actorUid) {
+    return {
+      ok: false,
+      status: 403,
+      error: "Only the host can distribute assignments and start speaking.",
+    };
+  }
+
+  if (!wordPair || wordPair.roundNumber !== room.currentRound) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Round word pair is not ready yet.",
+    };
+  }
+
+  const activePlayers = Object.values(room.players ?? {}).filter(
+    (p) => !p.isKicked && p.isActiveInGame
+  );
+  if (activePlayers.length < GAME_LIMITS.MIN_ACTIVE_PLAYERS) {
+    return {
+      ok: false,
+      status: 409,
+      error: `At least ${GAME_LIMITS.MIN_ACTIVE_PLAYERS} active players are required.`,
+    };
+  }
+
+  if (room.settings.imposterCount >= activePlayers.length) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Imposter count must be less than active player count.",
+    };
+  }
+
+  const activeIds = activePlayers.map((p) => p.playerId);
+  const shuffledForImposters = shuffleItems(activeIds, rng);
+  const imposterIds = shuffledForImposters.slice(0, room.settings.imposterCount);
+  const imposterSet = new Set(imposterIds);
+
+  const privateAssignmentsByPlayer: Record<string, PrivateAssignment> = {};
+  const rolesByPlayerId: Record<string, "crew" | "imposter"> = {};
+
+  for (const uid of activeIds) {
+    const isImp = imposterSet.has(uid);
+    const word = isImp ? wordPair.relatedWord : wordPair.mainWord;
+    rolesByPlayerId[uid] = isImp ? "imposter" : "crew";
+    privateAssignmentsByPlayer[uid] = {
+      roundNumber: room.currentRound,
+      secretWord: word,
+      wordLength: word.length,
+      assignedAt: now,
+    };
+  }
+
+  const speakingOrder = buildRoundSpeakingOrder(
+    activeIds,
+    room.currentRound,
+    room.speakingOrder ?? [],
+    rng
+  );
+  const firstSpeaker = speakingOrder[0] ?? null;
+  const turnDeadline =
+    room.settings.gameMode === "online"
+      ? now + room.settings.onlineTurnDurationSeconds * 1000
+      : null;
+
+  const roundKey = getRoundKey(room.currentGameNumber, room.currentRound);
+
+  return {
+    ok: true,
+    privateAssignmentsByPlayer,
+    serverAssignmentRecord: {
+      roundNumber: room.currentRound,
+      roundKey,
+      imposterIds,
+      mainWord: wordPair.mainWord,
+      imposterWord: wordPair.relatedWord,
+      rolesByPlayerId,
+      assignedAt: now,
+    },
+    nextRoom: {
+      ...room,
+      phase: "SPEAKING",
+      currentSpeakingCycle: 1,
+      speakingOrder,
+      currentTurnIndex: 0,
+      currentPlayerId: firstSpeaker,
+      turnDeadline,
+      votingDeadline: null,
+      resultsDeadline: null,
+      turns: [],
+      votedPlayerIds: {},
+      latestResult: null,
+    },
+  };
+}

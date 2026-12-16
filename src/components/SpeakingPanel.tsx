@@ -1,0 +1,300 @@
+"use client";
+
+import { type FormEvent, useEffect, useRef, useState } from "react";
+
+import { SecretWordReveal } from "@/components/SecretWordReveal";
+import { GAME_LIMITS } from "@/lib/config";
+import type { PublicRoomState } from "@/types/game";
+
+interface SpeakingPanelProps {
+  roomId: string;
+  roomState: PublicRoomState;
+  uid: string;
+  busy: boolean;
+  onTurnAction: (
+    body: Record<string, unknown>,
+    noticeText: string
+  ) => Promise<boolean>;
+  onTurnTimeout: (
+    expectedRound: number,
+    expectedTurnIndex: number
+  ) => Promise<void>;
+}
+
+export function SpeakingPanel({
+  roomId,
+  roomState,
+  uid,
+  busy,
+  onTurnAction,
+  onTurnTimeout,
+}: SpeakingPanelProps) {
+  const [typedWord, setTypedWord] = useState("");
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const timeoutPingedRef = useRef<string>("");
+
+  const roundKey = `${roomState.currentGameNumber}_${roomState.currentRound}`;
+  const turnKey = `${roundKey}_i${roomState.currentTurnIndex}`;
+  const isParticipating = Boolean(roomState.players?.[uid]?.isActiveInGame);
+  const currentSpeaker = roomState.currentPlayerId
+    ? roomState.players?.[roomState.currentPlayerId]
+    : null;
+  const isMyTurn = roomState.currentPlayerId === uid;
+  const isLocal = roomState.settings.gameMode === "local";
+  const order = Array.isArray(roomState.speakingOrder)
+    ? roomState.speakingOrder
+    : [];
+  const turns = Array.isArray(roomState.turns) ? roomState.turns : [];
+
+  useEffect(() => {
+    setTypedWord("");
+  }, [turnKey]);
+
+  useEffect(() => {
+    if (isLocal || roomState.phase !== "SPEAKING" || !roomState.turnDeadline) {
+      return;
+    }
+
+    setNowMs(Date.now());
+    const interval = window.setInterval(() => {
+      const currentNow = Date.now();
+      setNowMs(currentNow);
+      if (
+        roomState.turnDeadline !== null &&
+        currentNow >= roomState.turnDeadline &&
+        isParticipating
+      ) {
+        const slot = Math.floor((currentNow - roomState.turnDeadline) / 1500);
+        const pingId = `${turnKey}:${slot}`;
+        if (timeoutPingedRef.current !== pingId) {
+          timeoutPingedRef.current = pingId;
+          void onTurnTimeout(roomState.currentRound, roomState.currentTurnIndex);
+        }
+      }
+    }, 200);
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [
+    isLocal,
+    isParticipating,
+    onTurnTimeout,
+    roomState.currentRound,
+    roomState.currentTurnIndex,
+    roomState.phase,
+    roomState.turnDeadline,
+    turnKey,
+  ]);
+
+  const totalOnlineMs =
+    roomState.settings.onlineTurnDurationSeconds * 1000 || 45_000;
+  const remainingMs =
+    !isLocal && roomState.turnDeadline !== null
+      ? Math.max(0, roomState.turnDeadline - nowMs)
+      : 0;
+  const remainingSeconds = (remainingMs / 1000).toFixed(1);
+  const progressPercent = Math.max(
+    0,
+    Math.min(100, (remainingMs / totalOnlineMs) * 100)
+  );
+  const timerUrgent = !isLocal && remainingMs <= 10_000;
+
+  async function handleTypedSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!isMyTurn || isLocal || busy) return;
+    const ok = await onTurnAction(
+      {
+        action: "typed",
+        word: typedWord,
+        expectedRound: roomState.currentRound,
+        expectedTurnIndex: roomState.currentTurnIndex,
+      },
+      "Clue submitted."
+    );
+    if (ok) {
+      setTypedWord("");
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <SecretWordReveal
+        roomId={roomId}
+        roundKey={roundKey}
+        uid={uid}
+        phase={roomState.phase}
+        isParticipating={isParticipating}
+      />
+
+      <div className="surface-card space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+          <div>
+            <div className="text-xs text-slate-400">
+              Round {roomState.currentRound} of {roomState.settings.speakingRounds}
+            </div>
+            <h2 className="text-lg font-bold text-white">
+              {isMyTurn
+                ? "Your Turn!"
+                : `${currentSpeaker?.displayName ?? "Player"}'s Turn`}
+            </h2>
+          </div>
+          <span className="rounded-full bg-white/10 px-3 py-1 font-mono text-xs text-slate-200">
+            {roomState.currentTurnIndex + 1} / {Math.max(order.length, 1)}
+          </span>
+        </div>
+
+        {!isLocal && roomState.turnDeadline !== null ? (
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs font-semibold">
+              <span className={timerUrgent ? "text-rose-400" : "text-amber-300"}>
+                {remainingSeconds}s left
+              </span>
+              <span className="text-slate-400">
+                {remainingMs === 0 ? "Time expired" : "45s timer"}
+              </span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+              <div
+                className={`h-full rounded-full transition-[width] duration-150 ${
+                  timerUrgent ? "bg-rose-500" : "bg-amber-400"
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          </div>
+        ) : null}
+
+        {isLocal ? (
+          isMyTurn ? (
+            <div className="space-y-3">
+              <p className="text-sm text-slate-300">
+                Say one related clue aloud to the group, then tap below.
+              </p>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void onTurnAction(
+                    {
+                      action: "spoken",
+                      expectedRound: roomState.currentRound,
+                      expectedTurnIndex: roomState.currentTurnIndex,
+                    },
+                    "Turn completed."
+                  )
+                }
+                className="wire-btn wire-btn-primary w-full"
+              >
+                {busy ? "Passing Turn..." : "Word Spoken — Next Player"}
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+              Listening to{" "}
+              <span className="font-semibold text-white">
+                {currentSpeaker?.displayName ?? "active player"}
+              </span>
+              ...
+            </div>
+          )
+        ) : isMyTurn ? (
+          <form onSubmit={handleTypedSubmit} className="space-y-3">
+            <input
+              aria-label="Enter one related word"
+              type="text"
+              autoComplete="off"
+              maxLength={GAME_LIMITS.MAX_CUSTOM_WORD_LENGTH}
+              placeholder="Type one related word and press Enter..."
+              value={typedWord}
+              onChange={(e) => setTypedWord(e.target.value)}
+              disabled={busy}
+              className="w-full px-3.5 py-2.5 text-base"
+            />
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+              <button
+                type="submit"
+                disabled={busy || !typedWord.trim()}
+                className="wire-btn wire-btn-primary w-full"
+              >
+                {busy ? "Sending..." : "Submit Word"}
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() =>
+                  void onTurnAction(
+                    {
+                      action: "spoken",
+                      expectedRound: roomState.currentRound,
+                      expectedTurnIndex: roomState.currentTurnIndex,
+                    },
+                    "Spoken turn completed."
+                  )
+                }
+                className="wire-btn w-full"
+              >
+                Spoken — Next Player
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+            Waiting for{" "}
+            <span className="font-semibold text-white">
+              {currentSpeaker?.displayName ?? "active player"}
+            </span>
+            ...
+          </div>
+        )}
+      </div>
+
+      <div className="surface-card space-y-3 p-5">
+        <div className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          Speaking Order &amp; Clues
+        </div>
+        <ol className="divide-y divide-white/10 text-sm">
+          {order.map((speakerId, idx) => {
+            const p = roomState.players?.[speakerId];
+            const isCurrent =
+              idx === roomState.currentTurnIndex &&
+              roomState.currentPlayerId === speakerId;
+            const turnEntry = turns.find((t) => t.turnIndex === idx);
+
+            let badgeText = "Waiting";
+            let badgeClass = "text-slate-400";
+            if (isCurrent) {
+              badgeText = "Speaking Now";
+              badgeClass = "text-emerald-300 font-semibold";
+            } else if (turnEntry) {
+              if (turnEntry.submissionType === "typed") {
+                badgeText = `"${turnEntry.submittedWord ?? ""}"`;
+                badgeClass = "text-amber-300 font-semibold";
+              } else if (turnEntry.submissionType === "timeout") {
+                badgeText = "Timed Out";
+                badgeClass = "text-rose-400";
+              } else {
+                badgeText = "Spoken";
+                badgeClass = "text-slate-200";
+              }
+            }
+
+            return (
+              <li
+                key={speakerId}
+                className="flex items-center justify-between gap-2 py-2"
+              >
+                <span className="font-medium text-white">
+                  {idx + 1}. {p?.displayName ?? speakerId}
+                  {speakerId === uid ? " (You)" : ""}
+                </span>
+                <span className={`text-xs ${badgeClass}`}>{badgeText}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}
