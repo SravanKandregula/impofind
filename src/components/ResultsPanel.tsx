@@ -93,7 +93,7 @@ export function ResultsPanel({
   const remainingSec = (remainingMs / 1000).toFixed(1);
   const isFinalRound = roomState.currentRound >= roomState.settings.speakingRounds;
   const badge = OUTCOME_BADGES[result.outcome] ?? {
-    label: result.outcome.replaceAll("_", " "),
+    label: result.outcome.replace(/_/g, " "),
     style: "bg-white/10 text-white border-white/20",
   };
 

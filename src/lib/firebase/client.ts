@@ -1,7 +1,17 @@
 "use client";
 
 import { type FirebaseApp, getApp, getApps, initializeApp } from "firebase/app";
-import { type Auth, type User, getAuth, signInAnonymously } from "firebase/auth";
+import {
+  type Auth,
+  type User,
+  browserLocalPersistence,
+  browserSessionPersistence,
+  getAuth,
+  inMemoryPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  signInAnonymously,
+} from "firebase/auth";
 import { type Database, getDatabase } from "firebase/database";
 
 interface FirebaseClientBundle {
@@ -28,13 +38,29 @@ function readPublicFirebaseConfig() {
   return { apiKey, authDomain, databaseURL, projectId, appId };
 }
 
+function initClientAuth(app: FirebaseApp): Auth {
+  try {
+    return initializeAuth(app, {
+      persistence: [
+        indexedDBLocalPersistence,
+        browserLocalPersistence,
+        browserSessionPersistence,
+        inMemoryPersistence,
+      ],
+    });
+  } catch {
+    return getAuth(app);
+  }
+}
+
 export function getFirebaseClient(): FirebaseClientBundle {
   if (cachedBundle) {
     return cachedBundle;
   }
   const config = readPublicFirebaseConfig();
-  const app = getApps().length > 0 ? getApp() : initializeApp(config);
-  const auth = getAuth(app);
+  const isNewApp = getApps().length === 0;
+  const app = isNewApp ? initializeApp(config) : getApp();
+  const auth = isNewApp ? initClientAuth(app) : getAuth(app);
   const database = getDatabase(app);
   cachedBundle = { app, auth, database };
   return cachedBundle;

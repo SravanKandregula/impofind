@@ -147,7 +147,16 @@ export function RoomConsole({
             (snapshot.val() as Record<string, PresenceRecord> | null) ?? {};
           setPresenceMap(val);
         });
+        const handleVisibility = () => {
+          if (cancelled || document.visibilityState !== "visible") return;
+          void set(presenceRef, {
+            connected: true,
+            lastSeenAt: serverTimestamp(),
+          }).catch(() => undefined);
+        };
+        document.addEventListener("visibilitychange", handleVisibility);
         unsubscribePresence = () => {
+          document.removeEventListener("visibilitychange", handleVisibility);
           unsubscribeInfo();
           unsubAllPresence();
         };
@@ -260,7 +269,21 @@ export function RoomConsole({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setCopied(false);
+      try {
+        const temp = document.createElement("textarea");
+        temp.value = clientShareUrl;
+        temp.setAttribute("readonly", "");
+        temp.style.position = "fixed";
+        temp.style.opacity = "0";
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand("copy");
+        document.body.removeChild(temp);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+      } catch {
+        setCopied(false);
+      }
     }
   }
 
