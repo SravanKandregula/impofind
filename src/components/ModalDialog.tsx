@@ -6,6 +6,8 @@ interface ModalDialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  dialogClassName?: string;
+  headerClassName?: string;
   children: ReactNode;
 }
 
@@ -13,6 +15,8 @@ export function ModalDialog({
   open,
   onClose,
   title,
+  dialogClassName = "",
+  headerClassName = "",
   children,
 }: ModalDialogProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -90,9 +94,11 @@ export function ModalDialog({
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
-      className="impofind-dialog"
+      className={`impofind-dialog ${dialogClassName}`.trim()}
     >
-      <div className="flex items-center justify-between border-b border-white/15 px-5 py-4">
+      <div
+        className={`relative z-10 flex items-center justify-between border-b border-white/15 px-5 py-4 ${headerClassName}`.trim()}
+      >
         <h1 id={titleId} className="text-base font-bold tracking-tight text-white">
           {title}
         </h1>
@@ -106,7 +112,7 @@ export function ModalDialog({
           </button>
         </form>
       </div>
-      <div className="overflow-y-auto px-5 py-4">{children}</div>
+      <div className="relative z-10 overflow-y-auto px-5 py-4">{children}</div>
     </dialog>
   );
 }

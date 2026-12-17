@@ -687,6 +687,7 @@ export function RoomConsole({
               ) : roomState.phase === "ROUND_RESULTS" ? (
                 <ResultsPanel
                   roomState={roomState}
+                  uid={loadState.uid}
                   onAdvanceFromResults={triggerAdvanceFromResults}
                 />
               ) : roomState.phase === "FINAL_LEADERBOARD" ? (
