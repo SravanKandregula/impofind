@@ -6,7 +6,8 @@ export type ManualImposterMode = "random" | "setter_chooses";
 
 export type ManualSetterMode = "volunteer" | "random" | "host_selects";
 
-export type ImposterCount = 1 | 2 | 3;
+export type ImposterCount = 1 | 2 | 3 | "random";
+export type ResolvedImposterCount = 1 | 2 | 3;
 
 export type RoomPhase =
   | "LOBBY"
@@ -125,6 +126,7 @@ export interface PublicRoomState {
   rosterConfirmed: boolean;
   currentGameNumber: number;
   currentRound: number;
+  currentRoundImposterCount?: ResolvedImposterCount | null;
   currentSpeakingCycle: number;
   speakingOrder: string[];
   currentTurnIndex: number;

@@ -1,5 +1,8 @@
 import { getRoundKey } from "./assignments.ts";
-import { getRoundPlayingPlayers } from "./roundParticipants.ts";
+import {
+  getEffectiveRoundImposterCount,
+  getRoundPlayingPlayers,
+} from "./roundParticipants.ts";
 import { validateBallot } from "./validation.ts";
 import type { PrivateVote, PublicRoomState } from "../types/game";
 
@@ -66,7 +69,7 @@ export function evaluateVoteSubmission(
   const ballotRes = validateBallot(
     voterUid,
     selectedPlayerIds,
-    room.settings.imposterCount,
+    getEffectiveRoundImposterCount(room),
     eligibleIds
   );
   if (!ballotRes.ok) {

@@ -1,6 +1,9 @@
 import { GAME_LIMITS } from "./config.ts";
 import { validateGameSettings } from "./validation.ts";
-import { pickRandomWordSetter } from "./wordSelection.ts";
+import {
+  pickRandomRoundImposterCount,
+  pickRandomWordSetter,
+} from "./wordSelection.ts";
 import type { PlayerPublicState, PublicRoomState, RoomSettings } from "../types/game";
 
 export type HostActionPayload =
@@ -262,6 +265,7 @@ export function evaluateHostAction(
         settingsLocked: false,
         rosterConfirmed: false,
         currentRound: 0,
+        currentRoundImposterCount: null,
         currentSpeakingCycle: 0,
         speakingOrder: [],
         currentTurnIndex: 0,
@@ -318,6 +322,7 @@ export function evaluateHostAction(
       rosterConfirmed: true,
       currentGameNumber: room.currentGameNumber + 1,
       currentRound: 1,
+      currentRoundImposterCount: pickRandomRoundImposterCount(room),
       currentSpeakingCycle: 0,
       speakingOrder: [],
       currentTurnIndex: 0,

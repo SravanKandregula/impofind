@@ -1,7 +1,11 @@
 import { randomInt } from "node:crypto";
 
 import { GAME_LIMITS } from "./config.ts";
-import { getRoundPlayingPlayers, isWordSetterOutForRound } from "./roundParticipants.ts";
+import {
+  getAllowedImposterCountsForPlayers,
+  getRoundPlayingPlayers,
+  isWordSetterOutForRound,
+} from "./roundParticipants.ts";
 import type { PrivateAssignment, PublicRoomState } from "../types/game";
 import type { StoredRoundWordPair } from "./wordSelection.ts";
 
@@ -126,7 +130,26 @@ export function evaluateWordAssignment(
     };
   }
 
-  if (room.settings.imposterCount >= activePlayers.length) {
+  let resolvedImposterCount: 1 | 2 | 3;
+  if (room.settings.imposterCount === "random") {
+    if (
+      room.currentRoundImposterCount === 1 ||
+      room.currentRoundImposterCount === 2 ||
+      room.currentRoundImposterCount === 3
+    ) {
+      resolvedImposterCount = room.currentRoundImposterCount;
+    } else {
+      const totalActive = setterOut
+        ? activePlayers.length + 1
+        : activePlayers.length;
+      const allowed = getAllowedImposterCountsForPlayers(totalActive, setterOut);
+      resolvedImposterCount = allowed[rng(allowed.length)] ?? 1;
+    }
+  } else {
+    resolvedImposterCount = room.settings.imposterCount;
+  }
+
+  if (resolvedImposterCount >= activePlayers.length) {
     return {
       ok: false,
       status: 409,
@@ -140,13 +163,13 @@ export function evaluateWordAssignment(
   if (
     setterOut &&
     Array.isArray(wordPair.chosenImposterIds) &&
-    wordPair.chosenImposterIds.length === room.settings.imposterCount &&
+    wordPair.chosenImposterIds.length === resolvedImposterCount &&
     wordPair.chosenImposterIds.every((id) => activeIdSet.has(id))
   ) {
     imposterIds = [...wordPair.chosenImposterIds];
   } else {
     const shuffledForImposters = shuffleItems(activeIds, rng);
-    imposterIds = shuffledForImposters.slice(0, room.settings.imposterCount);
+    imposterIds = shuffledForImposters.slice(0, resolvedImposterCount);
   }
   const imposterSet = new Set(imposterIds);
 
@@ -194,6 +217,7 @@ export function evaluateWordAssignment(
     nextRoom: {
       ...room,
       phase: "SPEAKING",
+      currentRoundImposterCount: resolvedImposterCount,
       currentSpeakingCycle: 1,
       speakingOrder,
       currentTurnIndex: 0,

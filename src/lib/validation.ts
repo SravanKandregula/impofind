@@ -53,7 +53,10 @@ export function normalizeRawRoomSettings(
   return {
     gameMode: s.gameMode === "online" ? "online" : "local",
     imposterCount:
-      s.imposterCount === 1 || s.imposterCount === 2 || s.imposterCount === 3
+      s.imposterCount === 1 ||
+      s.imposterCount === 2 ||
+      s.imposterCount === 3 ||
+      s.imposterCount === "random"
         ? s.imposterCount
         : 1,
     speakingRounds: Number(s.speakingRounds),
@@ -78,7 +81,7 @@ export function validateGameSettings(
     return { ok: false, error: "Game mode must be local or online." };
   }
   if (!GAME_LIMITS.ALLOWED_IMPOSTER_COUNTS.includes(settings.imposterCount)) {
-    return { ok: false, error: "Imposter count must be 1, 2, or 3." };
+    return { ok: false, error: "Imposter count must be 1, 2, 3, or random." };
   }
   if (
     !Number.isInteger(settings.speakingRounds) ||
@@ -159,17 +162,19 @@ export function validateGameSettings(
     const playingCount = setterSitsOut
       ? activePlayerCount - 1
       : activePlayerCount;
-    if (setterSitsOut && settings.imposterCount > playingCount - 2) {
-      return {
-        ok: false,
-        error: `With the word setter sitting out, at least ${settings.imposterCount + 3} active players are required for ${settings.imposterCount} imposter(s).`,
-      };
-    }
-    if (settings.imposterCount >= playingCount) {
-      return {
-        ok: false,
-        error: "Number of imposters must be less than the number of playing players.",
-      };
+    if (settings.imposterCount !== "random") {
+      if (setterSitsOut && settings.imposterCount > playingCount - 2) {
+        return {
+          ok: false,
+          error: `With the word setter sitting out, at least ${settings.imposterCount + 3} active players are required for ${settings.imposterCount} imposter(s).`,
+        };
+      }
+      if (settings.imposterCount >= playingCount) {
+        return {
+          ok: false,
+          error: "Number of imposters must be less than the number of playing players.",
+        };
+      }
     }
   }
 
@@ -242,7 +247,7 @@ export function validateManualWordPair(
 export function validateBallot(
   voterId: string,
   selectedIds: readonly string[],
-  imposterCount: ImposterCount,
+  imposterCount: number,
   eligibleSuspectIds: readonly string[]
 ): ValidationResult<string[]> {
   if (selectedIds.length !== imposterCount) {

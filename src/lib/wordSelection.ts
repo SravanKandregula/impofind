@@ -1,10 +1,15 @@
 import { randomInt } from "node:crypto";
 
 import { CURATED_WORD_PAIRS } from "../data/wordPairs.ts";
+import {
+  getAllowedImposterCountsForPlayers,
+  getEffectiveRoundImposterCount,
+} from "./roundParticipants.ts";
 import { validateManualWordPair } from "./validation.ts";
 import type {
   PlayerPublicState,
   PublicRoomState,
+  ResolvedImposterCount,
   WordPair,
 } from "../types/game";
 
@@ -51,6 +56,23 @@ export function pickRandomWordSetter(
   return chosen
     ? { playerId: chosen.playerId, displayName: chosen.displayName }
     : null;
+}
+
+export function pickRandomRoundImposterCount(
+  room: PublicRoomState,
+  rng: (maxExclusive: number) => number = (n) => randomInt(0, n)
+): ResolvedImposterCount {
+  if (room.settings.imposterCount !== "random") {
+    return room.settings.imposterCount;
+  }
+  const activeCount = Object.values(room.players ?? {}).filter(
+    (p) => !p.isKicked && p.isActiveInGame
+  ).length;
+  const setterSitsOut =
+    room.settings.wordSelectionMode === "manual" &&
+    (room.settings.manualImposterMode ?? "random") === "setter_chooses";
+  const allowed = getAllowedImposterCountsForPlayers(activeCount, setterSitsOut);
+  return allowed[rng(allowed.length)] ?? 1;
 }
 
 export type WordSelectionEvaluation =
@@ -355,14 +377,15 @@ export function evaluateWordSelectionAction(
   }
 
   let chosenImposterIds: string[] | undefined;
+  const roundImposterCount = getEffectiveRoundImposterCount(room);
   if ((room.settings.manualImposterMode ?? "random") === "setter_chooses") {
     const rawIds = Array.isArray(payload.imposterIds) ? payload.imposterIds : [];
     const distinctIds = [...new Set(rawIds.map((id) => id.trim()).filter(Boolean))];
-    if (distinctIds.length !== room.settings.imposterCount) {
+    if (distinctIds.length !== roundImposterCount) {
       return {
         ok: false,
         status: 400,
-        error: `Select exactly ${room.settings.imposterCount} imposter(s) for this round.`,
+        error: `Select exactly ${roundImposterCount} imposter(s) for this round.`,
       };
     }
     const eligibleTargets = new Set(
@@ -370,7 +393,7 @@ export function evaluateWordSelectionAction(
         .filter((p) => !p.isKicked && p.isActiveInGame && p.playerId !== actorUid)
         .map((p) => p.playerId)
     );
-    if (eligibleTargets.size < 3 || room.settings.imposterCount > eligibleTargets.size - 2) {
+    if (eligibleTargets.size < 3 || roundImposterCount > eligibleTargets.size - 2) {
       return {
         ok: false,
         status: 409,

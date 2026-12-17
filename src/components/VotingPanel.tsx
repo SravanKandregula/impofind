@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { getFirebaseClient } from "@/lib/firebase/client";
 import {
+  getEffectiveRoundImposterCount,
   getRoundPlayingPlayers,
   isWordSetterOutForRound,
 } from "@/lib/roundParticipants";
@@ -33,7 +34,7 @@ export function VotingPanel({
   const closePingRef = useRef<string>("");
 
   const roundKey = `${roomState.currentGameNumber}_${roomState.currentRound}`;
-  const requiredCount = roomState.settings.imposterCount;
+  const requiredCount = getEffectiveRoundImposterCount(roomState);
   const eligiblePlayers = getRoundPlayingPlayers(roomState).sort(
     (a, b) => a.joinedAt - b.joinedAt
   );

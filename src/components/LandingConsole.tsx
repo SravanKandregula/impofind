@@ -151,9 +151,13 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
       : settings.wordSelectionMode === "automatic"
         ? "Built-in Words"
         : "Custom Words";
-  const modeSummary = `${modeLabel} · ${settings.imposterCount} Imposter${
-    settings.imposterCount === 1 ? "" : "s"
-  } · ${settings.speakingRounds} Round${
+  const imposterLabel =
+    settings.imposterCount === "random"
+      ? "Random Imposters"
+      : `${settings.imposterCount} Imposter${
+          settings.imposterCount === 1 ? "" : "s"
+        }`;
+  const modeSummary = `${modeLabel} · ${imposterLabel} · ${settings.speakingRounds} Round${
     settings.speakingRounds === 1 ? "" : "s"
   } · ${speakingCycles} Cycle${
     speakingCycles === 1 ? "" : "s"

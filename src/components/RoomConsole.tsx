@@ -638,9 +638,11 @@ export function RoomConsole({
     ? participatingPlayers.length - 1
     : participatingPlayers.length;
   const imposterRuleMet = roomState
-    ? setterSitsOut
-      ? roomState.settings.imposterCount <= effectivePlayingCount - 2
-      : roomState.settings.imposterCount < effectivePlayingCount
+    ? roomState.settings.imposterCount === "random"
+      ? !setterSitsOut || effectivePlayingCount >= 3
+      : setterSitsOut
+        ? roomState.settings.imposterCount <= effectivePlayingCount - 2
+        : roomState.settings.imposterCount < effectivePlayingCount
     : false;
   const canConfirmRoster = minPlayersMet && imposterRuleMet;
 
@@ -795,11 +797,15 @@ export function RoomConsole({
                     </div>
                     <div className="rounded-full border border-white/15 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-300">
                       {roomState.settings.gameMode === "local"
-                        ? "Local Mode"
+                        ? "In-person Mode"
                         : "Online 45s"}{" "}
-                      · {roomState.settings.imposterCount} Imposter
-                      {roomState.settings.imposterCount === 1 ? "" : "s"} ·{" "}
-                      {roomState.settings.speakingRounds} Round
+                      ·{" "}
+                      {roomState.settings.imposterCount === "random"
+                        ? "Random Imposters"
+                        : `${roomState.settings.imposterCount} Imposter${
+                            roomState.settings.imposterCount === 1 ? "" : "s"
+                          }`}{" "}
+                      · {roomState.settings.speakingRounds} Round
                       {roomState.settings.speakingRounds === 1 ? "" : "s"} ·{" "}
                       {roomState.settings.speakingCycles ?? 1} Cycle
                       {(roomState.settings.speakingCycles ?? 1) === 1 ? "" : "s"}

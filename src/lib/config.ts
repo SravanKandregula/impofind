@@ -11,7 +11,7 @@ export const GAME_TAGLINE = "Real-Time Social Deduction Word Game";
 export const GAME_LIMITS = {
   MIN_ACTIVE_PLAYERS: 4,
   MAX_ACTIVE_PLAYERS: 20,
-  ALLOWED_IMPOSTER_COUNTS: [1, 2, 3] as readonly ImposterCount[],
+  ALLOWED_IMPOSTER_COUNTS: [1, 2, 3, "random"] as readonly ImposterCount[],
   MIN_SPEAKING_ROUNDS: 1,
   MAX_SPEAKING_ROUNDS: 10,
   MIN_SPEAKING_CYCLES: 1,

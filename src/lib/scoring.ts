@@ -1,7 +1,13 @@
 import { GAME_LIMITS } from "./config.ts";
 import type { ServerAssignmentRecord } from "./assignments.ts";
-import { getRoundPlayingPlayers } from "./roundParticipants.ts";
-import { pickRandomWordSetter } from "./wordSelection.ts";
+import {
+  getEffectiveRoundImposterCount,
+  getRoundPlayingPlayers,
+} from "./roundParticipants.ts";
+import {
+  pickRandomRoundImposterCount,
+  pickRandomWordSetter,
+} from "./wordSelection.ts";
 import type {
   PlayerPublicState,
   PrivateVote,
@@ -72,7 +78,10 @@ export function calculateVotingRoundResult(
   );
   const activeSet = new Set(activePlayers.map((p) => p.playerId));
   const imposterSet = new Set(assignments.imposterIds);
-  const requiredPicks = room.settings.imposterCount;
+  const requiredPicks =
+    assignments.imposterIds.length > 0
+      ? assignments.imposterIds.length
+      : getEffectiveRoundImposterCount(room);
 
   const votesReceivedByPlayer: Record<string, number> = {};
   for (const p of activePlayers) {
@@ -123,7 +132,7 @@ export function calculateVotingRoundResult(
 
   const accusedIds = selectPluralityAccusedIds(
     votesReceivedByPlayer,
-    room.settings.imposterCount
+    requiredPicks
   );
   const accusedSet = new Set(accusedIds);
   const caughtImposterIds = assignments.imposterIds.filter((id) =>
@@ -297,6 +306,7 @@ export function evaluateAdvanceFromResults(
         ...room,
         phase: "WORD_SELECTION",
         currentRound: room.currentRound + 1,
+        currentRoundImposterCount: pickRandomRoundImposterCount(room),
         currentSpeakingCycle: 0,
         currentTurnIndex: 0,
         currentPlayerId: null,

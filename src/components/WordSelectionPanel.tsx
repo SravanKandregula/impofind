@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import { ModalDialog } from "@/components/ModalDialog";
 import { triggerCountdownAlert } from "@/lib/alerts";
 import { GAME_LIMITS } from "@/lib/config";
+import { getEffectiveRoundImposterCount } from "@/lib/roundParticipants";
 import type { PublicRoomState } from "@/types/game";
 
 interface WordSelectionPanelProps {
@@ -211,7 +212,7 @@ export function WordSelectionPanel({
     .filter((p) => !p.isKicked && p.isActiveInGame)
     .sort((a, b) => a.joinedAt - b.joinedAt);
   const imposterCandidates = activePlayers.filter((p) => p.playerId !== uid);
-  const neededImposters = roomState.settings.imposterCount;
+  const neededImposters = getEffectiveRoundImposterCount(roomState);
   const canVolunteer =
     Boolean(activePlayer) &&
     !activePlayer?.isKicked &&
