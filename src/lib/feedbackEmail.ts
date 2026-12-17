@@ -79,7 +79,7 @@ export async function sendFeedbackEmail(
   const payload = buildFeedbackEmailPayload(record);
 
   const gmailUser = (process.env.GMAIL_USER ?? "").trim();
-  const gmailPass = (process.env.GMAIL_APP_PASSWORD ?? "").trim();
+  const gmailPass = (process.env.GMAIL_APP_PASSWORD ?? "").replace(/\s+/g, "");
   if (gmailUser && gmailPass) {
     const transporter = nodemailer.createTransport({
       service: "gmail",

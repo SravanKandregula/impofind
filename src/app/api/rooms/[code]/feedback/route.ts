@@ -116,13 +116,18 @@ export async function POST(
   let emailResult: { emailed: boolean; provider?: string; error?: string };
   try {
     const sent = await sendFeedbackEmail(record);
-    emailResult = sent.emailed
-      ? { emailed: true, provider: sent.provider }
-      : { emailed: false };
+    if (sent.emailed) {
+      emailResult = { emailed: true, provider: sent.provider };
+    } else {
+      console.warn("[feedbackEmail] Not sent:", sent.reason);
+      emailResult = { emailed: false, error: sent.reason };
+    }
   } catch (err) {
+    const message = err instanceof Error ? err.message : "Email send failed.";
+    console.error("[feedbackEmail] Failed:", message);
     emailResult = {
       emailed: false,
-      error: err instanceof Error ? err.message : "Email send failed.",
+      error: message,
     };
   }
 
