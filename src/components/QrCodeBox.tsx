@@ -48,7 +48,7 @@ export function QrCodeBox({ value }: QrCodeBoxProps) {
 
   if (!dataUrl) {
     return (
-      <div className="flex h-[180px] w-[180px] items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] text-xs text-slate-400">
+      <div className="flex h-36 w-36 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] text-xs text-slate-400 sm:h-40 sm:w-40">
         Generating QR...
       </div>
     );
@@ -60,9 +60,9 @@ export function QrCodeBox({ value }: QrCodeBoxProps) {
       <img
         src={dataUrl}
         alt={`QR code to join room ${value}`}
-        width={176}
-        height={176}
-        className="block h-[176px] w-[176px]"
+        width={160}
+        height={160}
+        className="block h-36 w-36 sm:h-40 sm:w-40"
       />
     </div>
   );

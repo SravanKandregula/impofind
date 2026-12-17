@@ -184,6 +184,10 @@ button.dialog-close-compact {
   height: 32px;
 }
 
+button.chip-btn {
+  min-block-size: 32px;
+}
+
 @keyframes reactionPop {
   0% {
     opacity: 0;

@@ -662,8 +662,8 @@ export function RoomConsole({
         ) : null}
 
         {loadState.status === "connected" && roomState ? (
-          <div className="grid flex-1 grid-cols-1 gap-4 sm:gap-6 md:grid-cols-12">
-            <section className="space-y-4 md:col-span-7 xl:col-span-8">
+          <div className="mx-auto grid w-full max-w-3xl flex-1 grid-cols-1 items-start gap-5 lg:max-w-none lg:grid-cols-12 lg:gap-6">
+            <section className="space-y-4 lg:col-span-7 xl:col-span-8">
               {actionError ? (
                 <div
                   role="alert"
@@ -765,12 +765,12 @@ export function RoomConsole({
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-6 sm:grid-cols-12 sm:items-center">
-                    <div className="flex justify-center sm:col-span-5 sm:justify-start">
+                  <div className="flex flex-col items-center gap-5 sm:flex-row sm:items-center sm:gap-6">
+                    <div className="shrink-0">
                       <QrCodeBox value={clientShareUrl} />
                     </div>
 
-                    <div className="space-y-4 sm:col-span-7">
+                    <div className="w-full min-w-0 flex-1 space-y-3.5">
                       <p className="text-sm text-slate-300">
                         Scan the QR code or share the code{" "}
                         <span className="font-mono font-bold text-white">
@@ -851,9 +851,9 @@ export function RoomConsole({
               )}
             </section>
 
-            <aside className="md:sticky md:top-20 md:col-span-5 md:self-start xl:col-span-4">
-              <div className="surface-card space-y-3 p-5">
-                <div className="flex items-center justify-between border-b border-white/10 pb-3">
+            <aside className="lg:sticky lg:top-20 lg:col-span-5 lg:self-start xl:col-span-4">
+              <div className="surface-card space-y-2.5 p-4 sm:p-5">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
                   <h2 className="text-sm font-bold text-white">
                     Players ({participatingPlayers.length})
                   </h2>
@@ -885,7 +885,7 @@ export function RoomConsole({
                       showSetterBadge && isWordSetterOutForRound(roomState);
 
                     return (
-                      <li key={player.playerId} className="space-y-2 py-2.5">
+                      <li key={player.playerId} className="space-y-1.5 py-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5 font-semibold text-white">
@@ -950,7 +950,7 @@ export function RoomConsole({
                                     }`
                                   )
                                 }
-                                className="rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10"
+                                className="chip-btn rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10"
                               >
                                 {player.isActiveInGame ? "Sit Out" : "Include"}
                               </button>
@@ -968,7 +968,7 @@ export function RoomConsole({
                                     `Transferred host to ${player.displayName}.`
                                   )
                                 }
-                                className="rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10"
+                                className="chip-btn rounded-lg border border-white/15 bg-white/[0.04] px-2.5 py-1 text-xs font-medium text-slate-300 hover:bg-white/10"
                               >
                                 Make Host
                               </button>
@@ -986,7 +986,7 @@ export function RoomConsole({
                                     `Removed ${player.displayName}.`
                                   )
                                 }
-                                className="rounded-lg border border-rose-500/35 bg-rose-950/20 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-900/30"
+                                className="chip-btn rounded-lg border border-rose-500/35 bg-rose-950/20 px-2.5 py-1 text-xs font-medium text-rose-300 hover:bg-rose-900/30"
                               >
                                 Kick
                               </button>
