@@ -1,5 +1,6 @@
 import { GAME_LIMITS } from "./config.ts";
 import { validateGameSettings } from "./validation.ts";
+import { pickRandomWordSetter } from "./wordSelection.ts";
 import type { PlayerPublicState, PublicRoomState, RoomSettings } from "../types/game";
 
 export type HostActionPayload =
@@ -301,6 +302,12 @@ export function evaluateHostAction(
     return { ok: false, status: 400, error: settingsRes.error };
   }
 
+  const autoSetter =
+    room.settings.wordSelectionMode === "manual" &&
+    (room.settings.manualSetterMode ?? "volunteer") === "random"
+      ? pickRandomWordSetter(room.players)
+      : null;
+
   return {
     ok: true,
     nextRoom: {
@@ -317,8 +324,8 @@ export function evaluateHostAction(
       turnDeadline: null,
       votingDeadline: null,
       resultsDeadline: null,
-      wordSetterId: null,
-      wordSetterName: null,
+      wordSetterId: autoSetter?.playerId ?? null,
+      wordSetterName: autoSetter?.displayName ?? null,
       turns: [],
       votedPlayerIds: {},
       latestResult: null,

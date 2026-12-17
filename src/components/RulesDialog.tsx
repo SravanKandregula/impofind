@@ -16,9 +16,11 @@ export function RulesDialog({ open, onClose }: RulesDialogProps) {
             <div className="font-semibold text-white">1. Get Your Secret Word</div>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
               Everyone receives the same main word, except hidden imposters who
-              receive a closely related word. Tap{" "}
-              <span className="text-amber-400">Reveal Word</span> anytime while
-              speaking for a private 7-second peek.
+              receive a closely related word. In Manual mode, the host can let
+              anyone volunteer, randomize the word setter, or pick a player—and
+              optionally have the setter choose the imposters and sit out that
+              round. Tap <span className="text-amber-400">Reveal Word</span>{" "}
+              anytime while speaking for a private 7-second peek.
             </p>
           </li>
           <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3">

@@ -1,13 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 
-import { GAME_LIMITS } from "@/lib/config";
 import { getEnvDiagnostics } from "@/lib/env";
 import { getAdminDatabase, getClientIp, verifyBearerUid } from "@/lib/firebase/admin";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { buildInitialRoomState, generateRoomCode } from "@/lib/room";
 import { buildJoinUrl } from "@/lib/roomUrl";
-import { sanitizeDisplayName, validateGameSettings } from "@/lib/validation";
+import {
+  normalizeRawRoomSettings,
+  sanitizeDisplayName,
+  validateGameSettings,
+} from "@/lib/validation";
 import type { RoomSettings } from "@/types/game";
 
 interface CreateRoomRequestBody {
@@ -46,25 +49,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: nameRes.error }, { status: 400 });
   }
 
-  const rawSettings = body.settings ?? {};
-  const normalizedSettings: RoomSettings = {
-    gameMode: rawSettings.gameMode === "online" ? "online" : "local",
-    imposterCount:
-      rawSettings.imposterCount === 1 ||
-      rawSettings.imposterCount === 2 ||
-      rawSettings.imposterCount === 3
-        ? rawSettings.imposterCount
-        : 1,
-    speakingRounds: Number(rawSettings.speakingRounds),
-    speakingCycles:
-      rawSettings.speakingCycles !== undefined
-        ? Number(rawSettings.speakingCycles)
-        : 1,
-    wordSelectionMode:
-      rawSettings.wordSelectionMode === "manual" ? "manual" : "automatic",
-    votingDurationSeconds: Number(rawSettings.votingDurationSeconds),
-    onlineTurnDurationSeconds: GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
-  };
+  const rawSettings = (body.settings ?? {}) as Record<string, unknown>;
+  const normalizedSettings = normalizeRawRoomSettings(rawSettings);
 
   const settingsRes = validateGameSettings(normalizedSettings);
   if (!settingsRes.ok) {

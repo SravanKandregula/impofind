@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { GAME_LIMITS } from "@/lib/config";
 import type { PublicRoomState } from "@/types/game";
@@ -27,6 +27,20 @@ export function WordSelectionPanel({
 }: WordSelectionPanelProps) {
   const [mainWord, setMainWord] = useState("");
   const [relatedWord, setRelatedWord] = useState("");
+  const [selectedSetterId, setSelectedSetterId] = useState("");
+  const [selectedImposterIds, setSelectedImposterIds] = useState<string[]>([]);
+
+  const roundKey = `${roomState.currentGameNumber}_${roomState.currentRound}_${roomState.wordSetterId ?? ""}`;
+  useEffect(() => {
+    setSelectedSetterId("");
+    setSelectedImposterIds([]);
+  }, [roundKey]);
+
+  const isManual = roomState.settings.wordSelectionMode === "manual";
+  const manualSetterMode = roomState.settings.manualSetterMode ?? "volunteer";
+  const manualImposterMode = roomState.settings.manualImposterMode ?? "random";
+  const setterChoosesImposters =
+    isManual && manualImposterMode === "setter_chooses";
 
   if (roomState.phase === "WORD_ASSIGNMENT") {
     return (
@@ -42,7 +56,9 @@ export function WordSelectionPanel({
         </div>
         <p className="text-sm text-slate-400">
           {isHost
-            ? "Assign secret words randomly and begin the speaking round."
+            ? setterChoosesImposters
+              ? "Send secret words to playing players (word setter sits out this round) and start speaking."
+              : "Assign secret words randomly and begin the speaking round."
             : "Waiting for the host to deal secret words..."}
         </p>
         {isHost ? (
@@ -59,28 +75,50 @@ export function WordSelectionPanel({
     );
   }
 
-  const isManual = roomState.settings.wordSelectionMode === "manual";
   const hasSetter = roomState.wordSetterId !== null;
   const isSetter = roomState.wordSetterId === uid;
   const activePlayer = roomState.players?.[uid];
+  const activePlayers = Object.values(roomState.players ?? {})
+    .filter((p) => !p.isKicked && p.isActiveInGame)
+    .sort((a, b) => a.joinedAt - b.joinedAt);
+  const imposterCandidates = activePlayers.filter((p) => p.playerId !== uid);
+  const neededImposters = roomState.settings.imposterCount;
   const canVolunteer =
     Boolean(activePlayer) &&
     !activePlayer?.isKicked &&
     Boolean(activePlayer?.isActiveInGame);
 
+  function toggleChosenImposter(playerId: string) {
+    if (busy) return;
+    setSelectedImposterIds((prev) => {
+      if (prev.includes(playerId)) {
+        return prev.filter((id) => id !== playerId);
+      }
+      if (prev.length >= neededImposters) {
+        return [...prev.slice(1), playerId];
+      }
+      return [...prev, playerId];
+    });
+  }
+
   async function handleManualSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (setterChoosesImposters && selectedImposterIds.length !== neededImposters) {
+      return;
+    }
     const ok = await onWordAction(
       {
         action: "submit_manual_words",
         mainWord,
         relatedWord,
+        ...(setterChoosesImposters ? { imposterIds: selectedImposterIds } : {}),
       },
       "Words submitted."
     );
     if (ok) {
       setMainWord("");
       setRelatedWord("");
+      setSelectedImposterIds([]);
     }
   }
 
@@ -125,35 +163,119 @@ export function WordSelectionPanel({
       ) : (
         <div className="space-y-4">
           {!hasSetter ? (
-            <div className="space-y-3">
-              <p className="text-sm text-slate-400">
-                Volunteer to choose the secret words for this round (you still play
-                normally!).
-              </p>
-              {canVolunteer ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void onWordAction(
-                      { action: "volunteer_setter" },
-                      "You volunteered as word setter."
-                    )
-                  }
-                  className="wire-btn wire-btn-primary w-full"
-                >
-                  {busy ? "Claiming..." : "Volunteer as Word Setter"}
-                </button>
-              ) : (
-                <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-                  Waiting for an active player to volunteer...
-                </div>
-              )}
-            </div>
+            manualSetterMode === "host_selects" ? (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-400">
+                  {isHost
+                    ? setterChoosesImposters
+                      ? "Choose this round's word setter (they pick the words & imposters, and sit out this round)."
+                      : "Choose which active player will set this round's secret words."
+                    : "Waiting for the host to select this round's word setter..."}
+                </p>
+                {isHost ? (
+                  <>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {activePlayers.map((player) => {
+                        const selected = selectedSetterId === player.playerId;
+                        return (
+                          <button
+                            key={player.playerId}
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setSelectedSetterId(player.playerId)}
+                            className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                              selected
+                                ? "border-amber-400 bg-amber-500/15 font-semibold text-amber-200"
+                                : "border-white/10 bg-white/[0.03] text-slate-200 hover:border-white/25"
+                            }`}
+                          >
+                            <span>
+                              {player.displayName}
+                              {player.playerId === uid ? " (You)" : ""}
+                            </span>
+                            {selected ? (
+                              <span className="text-xs text-amber-300">Selected</span>
+                            ) : null}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <button
+                      type="button"
+                      disabled={busy || !selectedSetterId}
+                      onClick={() =>
+                        void onWordAction(
+                          {
+                            action: "select_setter",
+                            targetPlayerId: selectedSetterId,
+                          },
+                          "Word setter assigned."
+                        )
+                      }
+                      className="wire-btn wire-btn-primary w-full"
+                    >
+                      {busy ? "Assigning..." : "Assign Word Setter"}
+                    </button>
+                  </>
+                ) : null}
+              </div>
+            ) : manualSetterMode === "random" ? (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-400">
+                  {isHost
+                    ? "Pick a random active player as this round's word setter."
+                    : "Assigning a random word setter for this round..."}
+                </p>
+                {isHost ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void onWordAction(
+                        { action: "assign_random_setter" },
+                        "Random word setter assigned."
+                      )
+                    }
+                    className="wire-btn wire-btn-primary w-full"
+                  >
+                    {busy ? "Picking..." : "Pick Random Word Setter"}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-sm text-slate-400">
+                  {setterChoosesImposters
+                    ? "Volunteer to choose the secret words & imposters for this round (you sit out this round)."
+                    : "Volunteer to choose the secret words for this round (you still play normally!)."}
+                </p>
+                {canVolunteer ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void onWordAction(
+                        { action: "volunteer_setter" },
+                        "You volunteered as word setter."
+                      )
+                    }
+                    className="wire-btn wire-btn-primary w-full"
+                  >
+                    {busy ? "Claiming..." : "Volunteer as Word Setter"}
+                  </button>
+                ) : (
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+                    Waiting for an active player to volunteer...
+                  </div>
+                )}
+              </div>
+            )
           ) : isSetter ? (
             <form onSubmit={handleManualSubmit} className="space-y-4">
               <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/20 px-3.5 py-2 text-xs text-emerald-300">
-                You are the word setter. Your entries clear right after you submit.
+                {setterChoosesImposters
+                  ? `You are the word setter (sitting out this round). Enter both words and select ${neededImposters} imposter${neededImposters === 1 ? "" : "s"}.`
+                  : "You are the word setter. Your entries clear right after you submit."}
               </div>
               <div className="space-y-1.5">
                 <label
@@ -197,12 +319,57 @@ export function WordSelectionPanel({
                 />
               </div>
 
+              {setterChoosesImposters ? (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between text-xs font-medium text-slate-300">
+                    <span>
+                      Select {neededImposters} Imposter
+                      {neededImposters === 1 ? "" : "s"}
+                    </span>
+                    <span className="font-mono text-amber-300">
+                      {selectedImposterIds.length} / {neededImposters}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {imposterCandidates.map((player) => {
+                      const picked = selectedImposterIds.includes(player.playerId);
+                      return (
+                        <button
+                          key={player.playerId}
+                          type="button"
+                          disabled={busy}
+                          onClick={() => toggleChosenImposter(player.playerId)}
+                          className={`flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition ${
+                            picked
+                              ? "border-rose-400 bg-rose-950/35 font-semibold text-rose-200"
+                              : "border-white/10 bg-white/[0.03] text-slate-200 hover:border-white/25"
+                          }`}
+                        >
+                          <span>{player.displayName}</span>
+                          {picked ? (
+                            <span className="text-xs text-rose-300">Imposter</span>
+                          ) : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+
               <button
                 type="submit"
-                disabled={busy}
+                disabled={
+                  busy ||
+                  (setterChoosesImposters &&
+                    selectedImposterIds.length !== neededImposters)
+                }
                 className="wire-btn wire-btn-primary w-full"
               >
-                {busy ? "Submitting..." : "Submit Word Pair"}
+                {busy
+                  ? "Submitting..."
+                  : setterChoosesImposters
+                    ? "Submit Words & Imposters"
+                    : "Submit Word Pair"}
               </button>
             </form>
           ) : (
@@ -210,26 +377,46 @@ export function WordSelectionPanel({
               <span className="font-semibold text-amber-300">
                 {roomState.wordSetterName}
               </span>{" "}
-              is entering this round&apos;s secret words...
+              {setterChoosesImposters
+                ? "is entering secret words & choosing imposters (and sits out this round)..."
+                : "is entering this round's secret words..."}
             </div>
           )}
 
           {isHost ? (
             <div className="grid grid-cols-1 gap-2 border-t border-white/10 pt-3 sm:grid-cols-2">
               {hasSetter ? (
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() =>
-                    void onWordAction(
-                      { action: "cancel_setter" },
-                      "Word setter cleared."
-                    )
-                  }
-                  className="wire-btn w-full"
-                >
-                  Reset Setter
-                </button>
+                manualSetterMode === "random" ? (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void onWordAction(
+                        { action: "assign_random_setter" },
+                        "Re-rolled random word setter."
+                      )
+                    }
+                    className="wire-btn w-full"
+                  >
+                    Re-roll Random Setter
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() =>
+                      void onWordAction(
+                        { action: "cancel_setter" },
+                        "Word setter cleared."
+                      )
+                    }
+                    className="wire-btn w-full"
+                  >
+                    {manualSetterMode === "host_selects"
+                      ? "Change Setter"
+                      : "Reset Setter"}
+                  </button>
+                )
               ) : null}
               <button
                 type="button"

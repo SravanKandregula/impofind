@@ -1,6 +1,7 @@
 import { randomInt } from "node:crypto";
 
 import { GAME_LIMITS } from "./config.ts";
+import { getRoundPlayingPlayers, isWordSetterOutForRound } from "./roundParticipants.ts";
 import type { PrivateAssignment, PublicRoomState } from "../types/game";
 import type { StoredRoundWordPair } from "./wordSelection.ts";
 
@@ -96,14 +97,16 @@ export function evaluateWordAssignment(
     };
   }
 
-  const activePlayers = Object.values(room.players ?? {}).filter(
-    (p) => !p.isKicked && p.isActiveInGame
-  );
-  if (activePlayers.length < GAME_LIMITS.MIN_ACTIVE_PLAYERS) {
+  const activePlayers = getRoundPlayingPlayers(room);
+  const setterOut = isWordSetterOutForRound(room);
+  const minPlayingRequired = setterOut
+    ? Math.max(3, GAME_LIMITS.MIN_ACTIVE_PLAYERS - 1)
+    : GAME_LIMITS.MIN_ACTIVE_PLAYERS;
+  if (activePlayers.length < minPlayingRequired) {
     return {
       ok: false,
       status: 409,
-      error: `At least ${GAME_LIMITS.MIN_ACTIVE_PLAYERS} active players are required.`,
+      error: `At least ${minPlayingRequired} playing players are required.`,
     };
   }
 
@@ -111,13 +114,24 @@ export function evaluateWordAssignment(
     return {
       ok: false,
       status: 409,
-      error: "Imposter count must be less than active player count.",
+      error: "Imposter count must be less than playing player count.",
     };
   }
 
   const activeIds = activePlayers.map((p) => p.playerId);
-  const shuffledForImposters = shuffleItems(activeIds, rng);
-  const imposterIds = shuffledForImposters.slice(0, room.settings.imposterCount);
+  const activeIdSet = new Set(activeIds);
+  let imposterIds: string[];
+  if (
+    setterOut &&
+    Array.isArray(wordPair.chosenImposterIds) &&
+    wordPair.chosenImposterIds.length === room.settings.imposterCount &&
+    wordPair.chosenImposterIds.every((id) => activeIdSet.has(id))
+  ) {
+    imposterIds = [...wordPair.chosenImposterIds];
+  } else {
+    const shuffledForImposters = shuffleItems(activeIds, rng);
+    imposterIds = shuffledForImposters.slice(0, room.settings.imposterCount);
+  }
   const imposterSet = new Set(imposterIds);
 
   const privateAssignmentsByPlayer: Record<string, PrivateAssignment> = {};

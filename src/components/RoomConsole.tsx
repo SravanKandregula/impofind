@@ -554,8 +554,16 @@ export function RoomConsole({
 
   const minPlayersMet =
     participatingPlayers.length >= GAME_LIMITS.MIN_ACTIVE_PLAYERS;
+  const setterSitsOut =
+    roomState?.settings.wordSelectionMode === "manual" &&
+    roomState?.settings.manualImposterMode === "setter_chooses";
+  const effectivePlayingCount = setterSitsOut
+    ? participatingPlayers.length - 1
+    : participatingPlayers.length;
   const imposterRuleMet = roomState
-    ? roomState.settings.imposterCount < participatingPlayers.length
+    ? setterSitsOut
+      ? roomState.settings.imposterCount <= effectivePlayingCount - 2
+      : roomState.settings.imposterCount < effectivePlayingCount
     : false;
   const canConfirmRoster = minPlayersMet && imposterRuleMet;
 

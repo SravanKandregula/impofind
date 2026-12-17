@@ -2,6 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import {
+  getRoundPlayingPlayers,
+  isWordSetterOutForRound,
+} from "@/lib/roundParticipants";
 import type { PublicRoomState } from "@/types/game";
 
 interface ResultsPanelProps {
@@ -97,9 +101,10 @@ export function ResultsPanel({
     style: "bg-white/10 text-white border-white/20",
   };
 
-  const activePlayers = Object.values(roomState.players ?? {})
-    .filter((p) => !p.isKicked && p.isActiveInGame)
-    .sort((a, b) => a.joinedAt - b.joinedAt);
+  const setterOut = isWordSetterOutForRound(roomState);
+  const activePlayers = getRoundPlayingPlayers(roomState).sort(
+    (a, b) => a.joinedAt - b.joinedAt
+  );
 
   return (
     <div className="space-y-4">
@@ -141,6 +146,11 @@ export function ResultsPanel({
           <span className="font-bold text-rose-300">
             {revealedImposterNames.join(", ") || "—"}
           </span>
+          {setterOut && roomState.wordSetterName ? (
+            <span className="block pt-1 text-xs text-slate-400">
+              Word Setter (sat out): {roomState.wordSetterName}
+            </span>
+          ) : null}
         </div>
 
         <div className="flex items-center justify-between border-t border-white/10 pt-3 text-xs font-semibold">

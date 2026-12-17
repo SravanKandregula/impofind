@@ -46,6 +46,30 @@ export function normalizeRoomCode(raw: string): ValidationResult<string> {
   return { ok: true, value: cleaned };
 }
 
+export function normalizeRawRoomSettings(
+  raw: Record<string, unknown> | undefined
+): RoomSettings {
+  const s = raw ?? {};
+  return {
+    gameMode: s.gameMode === "online" ? "online" : "local",
+    imposterCount:
+      s.imposterCount === 1 || s.imposterCount === 2 || s.imposterCount === 3
+        ? s.imposterCount
+        : 1,
+    speakingRounds: Number(s.speakingRounds),
+    speakingCycles: s.speakingCycles !== undefined ? Number(s.speakingCycles) : 1,
+    wordSelectionMode: s.wordSelectionMode === "manual" ? "manual" : "automatic",
+    manualImposterMode:
+      s.manualImposterMode === "setter_chooses" ? "setter_chooses" : "random",
+    manualSetterMode:
+      s.manualSetterMode === "random" || s.manualSetterMode === "host_selects"
+        ? s.manualSetterMode
+        : "volunteer",
+    votingDurationSeconds: Number(s.votingDurationSeconds),
+    onlineTurnDurationSeconds: GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
+  };
+}
+
 export function validateGameSettings(
   settings: RoomSettings,
   activePlayerCount?: number
@@ -84,6 +108,27 @@ export function validateGameSettings(
   ) {
     return { ok: false, error: "Word selection must be automatic or manual." };
   }
+  const manualImposterMode = settings.manualImposterMode ?? "random";
+  if (
+    manualImposterMode !== "random" &&
+    manualImposterMode !== "setter_chooses"
+  ) {
+    return {
+      ok: false,
+      error: "Manual imposter assignment must be random or setter_chooses.",
+    };
+  }
+  const manualSetterMode = settings.manualSetterMode ?? "volunteer";
+  if (
+    manualSetterMode !== "volunteer" &&
+    manualSetterMode !== "random" &&
+    manualSetterMode !== "host_selects"
+  ) {
+    return {
+      ok: false,
+      error: "Manual word setter mode must be volunteer, random, or host_selects.",
+    };
+  }
   if (
     !Number.isInteger(settings.votingDurationSeconds) ||
     settings.votingDurationSeconds < GAME_LIMITS.MIN_VOTING_DURATION_SECONDS ||
@@ -108,15 +153,35 @@ export function validateGameSettings(
         error: `At least ${GAME_LIMITS.MIN_ACTIVE_PLAYERS} active players are required to start.`,
       };
     }
-    if (settings.imposterCount >= activePlayerCount) {
+    const setterSitsOut =
+      settings.wordSelectionMode === "manual" &&
+      manualImposterMode === "setter_chooses";
+    const playingCount = setterSitsOut
+      ? activePlayerCount - 1
+      : activePlayerCount;
+    if (setterSitsOut && settings.imposterCount > playingCount - 2) {
       return {
         ok: false,
-        error: "Number of imposters must be less than the number of active players.",
+        error: `With the word setter sitting out, at least ${settings.imposterCount + 3} active players are required for ${settings.imposterCount} imposter(s).`,
+      };
+    }
+    if (settings.imposterCount >= playingCount) {
+      return {
+        ok: false,
+        error: "Number of imposters must be less than the number of playing players.",
       };
     }
   }
 
-  return { ok: true, value: { ...settings, speakingCycles } };
+  return {
+    ok: true,
+    value: {
+      ...settings,
+      speakingCycles,
+      manualImposterMode,
+      manualSetterMode,
+    },
+  };
 }
 
 export function validateSingleTypedWord(raw: string): ValidationResult<string> {

@@ -1,3 +1,4 @@
+import { isWordSetterOutForRound } from "./roundParticipants.ts";
 import { validateSingleTypedWord } from "./validation.ts";
 import type { PublicRoomState, SubmissionType, TurnEntry } from "../types/game";
 
@@ -119,6 +120,13 @@ export function evaluateTurnAction(
       ok: false,
       status: 403,
       error: "Only active participating players can interact with turns.",
+    };
+  }
+  if (isWordSetterOutForRound(room) && room.wordSetterId === actorUid) {
+    return {
+      ok: false,
+      status: 403,
+      error: "The word setter is sitting out this round.",
     };
   }
 

@@ -142,6 +142,13 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
   }
 
   const speakingCycles = settings.speakingCycles ?? 1;
+  const manualTag =
+    settings.wordSelectionMode === "manual" &&
+    settings.manualImposterMode === "setter_chooses"
+      ? "Manual (Setter Out)"
+      : settings.wordSelectionMode === "automatic"
+        ? "Auto Words"
+        : "Manual Words";
   const modeSummary = `${
     settings.gameMode === "local" ? "Local" : "Online 45s"
   } · ${settings.imposterCount} Imposter${
@@ -150,7 +157,7 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
     settings.speakingRounds === 1 ? "" : "s"
   } · ${speakingCycles} Cycle${
     speakingCycles === 1 ? "" : "s"
-  } · ${settings.wordSelectionMode === "automatic" ? "Auto" : "Manual"} Words`;
+  } · ${manualTag}`;
 
   return (
     <WireframeShell onOpenSettings={() => setSettingsOpen(true)}>

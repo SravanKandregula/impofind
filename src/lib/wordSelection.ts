@@ -2,7 +2,11 @@ import { randomInt } from "node:crypto";
 
 import { CURATED_WORD_PAIRS } from "../data/wordPairs.ts";
 import { validateManualWordPair } from "./validation.ts";
-import type { PublicRoomState, WordPair } from "../types/game";
+import type {
+  PlayerPublicState,
+  PublicRoomState,
+  WordPair,
+} from "../types/game";
 
 export interface StoredRoundWordPair {
   roundNumber: number;
@@ -12,15 +16,42 @@ export interface StoredRoundWordPair {
   relatedWord: string;
   category: string;
   setterPlayerId: string | null;
+  chosenImposterIds?: string[];
   selectedAt: number;
 }
 
 export type WordSelectionAction =
   | { action: "select_automatic" }
   | { action: "volunteer_setter" }
+  | { action: "select_setter"; targetPlayerId: string }
+  | { action: "assign_random_setter" }
   | { action: "cancel_setter" }
   | { action: "switch_to_automatic" }
-  | { action: "submit_manual_words"; mainWord: string; relatedWord: string };
+  | {
+      action: "submit_manual_words";
+      mainWord: string;
+      relatedWord: string;
+      imposterIds?: string[];
+    };
+
+export function pickRandomWordSetter(
+  players: Record<string, PlayerPublicState> | undefined,
+  excludePlayerId: string | null = null,
+  rng: (maxExclusive: number) => number = (n) => randomInt(0, n)
+): { playerId: string; displayName: string } | null {
+  const active = Object.values(players ?? {})
+    .filter((p) => !p.isKicked && p.isActiveInGame)
+    .sort((a, b) => a.joinedAt - b.joinedAt);
+  if (active.length === 0) return null;
+  const preferred =
+    excludePlayerId && active.length > 1
+      ? active.filter((p) => p.playerId !== excludePlayerId)
+      : active;
+  const chosen = preferred[rng(preferred.length)];
+  return chosen
+    ? { playerId: chosen.playerId, displayName: chosen.displayName }
+    : null;
+}
 
 export type WordSelectionEvaluation =
   | {
@@ -140,6 +171,13 @@ export function evaluateWordSelectionAction(
         error: "Volunteering is only available in manual word selection mode.",
       };
     }
+    if ((room.settings.manualSetterMode ?? "volunteer") !== "volunteer") {
+      return {
+        ok: false,
+        status: 409,
+        error: "In this room, the word setter is assigned by the host or randomized.",
+      };
+    }
     if (room.wordSetterId !== null) {
       return {
         ok: false,
@@ -154,6 +192,86 @@ export function evaluateWordSelectionAction(
         ...room,
         wordSetterId: actor.playerId,
         wordSetterName: actor.displayName,
+      },
+    };
+  }
+
+  if (payload.action === "select_setter") {
+    if (!isHost) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Only the host can select the word setter.",
+      };
+    }
+    if (room.settings.wordSelectionMode !== "manual") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Word setter selection is only available in manual word mode.",
+      };
+    }
+    if ((room.settings.manualSetterMode ?? "volunteer") !== "host_selects") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Room is not configured for host-selected word setter.",
+      };
+    }
+    const target = room.players?.[payload.targetPlayerId];
+    if (!target || target.isKicked || !target.isActiveInGame) {
+      return {
+        ok: false,
+        status: 400,
+        error: "Selected player must be an active participant.",
+      };
+    }
+    return {
+      ok: true,
+      nextRoom: {
+        ...room,
+        wordSetterId: target.playerId,
+        wordSetterName: target.displayName,
+      },
+    };
+  }
+
+  if (payload.action === "assign_random_setter") {
+    if (!isHost) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Only the host can randomize the word setter.",
+      };
+    }
+    if (room.settings.wordSelectionMode !== "manual") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Word setter randomization is only available in manual word mode.",
+      };
+    }
+    if ((room.settings.manualSetterMode ?? "volunteer") !== "random") {
+      return {
+        ok: false,
+        status: 409,
+        error: "Room is not configured for randomized word setter.",
+      };
+    }
+    const picked = pickRandomWordSetter(room.players, room.wordSetterId, rng);
+    if (!picked) {
+      return {
+        ok: false,
+        status: 409,
+        error: "No active players are available to assign as word setter.",
+      };
+    }
+    return {
+      ok: true,
+      nextRoom: {
+        ...room,
+        wordSetterId: picked.playerId,
+        wordSetterName: picked.displayName,
       },
     };
   }
@@ -236,6 +354,41 @@ export function evaluateWordSelectionAction(
     return { ok: false, status: 400, error: validated.error };
   }
 
+  let chosenImposterIds: string[] | undefined;
+  if ((room.settings.manualImposterMode ?? "random") === "setter_chooses") {
+    const rawIds = Array.isArray(payload.imposterIds) ? payload.imposterIds : [];
+    const distinctIds = [...new Set(rawIds.map((id) => id.trim()).filter(Boolean))];
+    if (distinctIds.length !== room.settings.imposterCount) {
+      return {
+        ok: false,
+        status: 400,
+        error: `Select exactly ${room.settings.imposterCount} imposter(s) for this round.`,
+      };
+    }
+    const eligibleTargets = new Set(
+      Object.values(room.players ?? {})
+        .filter((p) => !p.isKicked && p.isActiveInGame && p.playerId !== actorUid)
+        .map((p) => p.playerId)
+    );
+    if (eligibleTargets.size < 3 || room.settings.imposterCount > eligibleTargets.size - 2) {
+      return {
+        ok: false,
+        status: 409,
+        error: `Not enough remaining players (${eligibleTargets.size}) when the word setter sits out.`,
+      };
+    }
+    for (const impId of distinctIds) {
+      if (!eligibleTargets.has(impId)) {
+        return {
+          ok: false,
+          status: 400,
+          error: "Every chosen imposter must be another active player in the room.",
+        };
+      }
+    }
+    chosenImposterIds = distinctIds;
+  }
+
   return {
     ok: true,
     storedWordPair: {
@@ -246,6 +399,7 @@ export function evaluateWordSelectionAction(
       relatedWord: validated.value.relatedWord,
       category: "Manual",
       setterPlayerId: actorUid,
+      ...(chosenImposterIds ? { chosenImposterIds } : {}),
       selectedAt: now,
     },
     nextRoom: {

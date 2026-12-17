@@ -1,4 +1,9 @@
-import type { ImposterCount, RoomSettings } from "../types/game";
+import type {
+  ImposterCount,
+  ManualImposterMode,
+  ManualSetterMode,
+  RoomSettings,
+} from "../types/game";
 
 export const GAME_TITLE = "Impofind";
 export const GAME_TAGLINE = "Real-Time Social Deduction Word Game";
@@ -31,6 +36,19 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   speakingRounds: 2,
   speakingCycles: 1,
   wordSelectionMode: "automatic",
+  manualImposterMode: "random",
+  manualSetterMode: "volunteer",
   votingDurationSeconds: GAME_LIMITS.DEFAULT_VOTING_DURATION_SECONDS,
   onlineTurnDurationSeconds: GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
 };
+
+export const ALLOWED_MANUAL_IMPOSTER_MODES: readonly ManualImposterMode[] = [
+  "random",
+  "setter_chooses",
+];
+
+export const ALLOWED_MANUAL_SETTER_MODES: readonly ManualSetterMode[] = [
+  "volunteer",
+  "random",
+  "host_selects",
+];

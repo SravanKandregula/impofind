@@ -1,13 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server";
 
-import { GAME_LIMITS } from "@/lib/config";
 import {
   getAdminDatabase,
   runExistingNodeTransaction,
   verifyBearerUid,
 } from "@/lib/firebase/admin";
 import { type HostActionPayload, evaluateHostAction } from "@/lib/hostControls";
-import { normalizeRoomCode } from "@/lib/validation";
+import { normalizeRawRoomSettings, normalizeRoomCode } from "@/lib/validation";
 import type { PublicRoomState, RoomSettings } from "@/types/game";
 
 interface RoomCodeRecord {
@@ -58,22 +57,11 @@ function parseHostPayload(body: RawHostBody): HostActionPayload | null {
         isActiveInGame: body.isActiveInGame,
       };
     case "update_settings": {
-      const s = body.settings ?? {};
-      const parsed: RoomSettings = {
-        gameMode: s.gameMode === "online" ? "online" : "local",
-        imposterCount:
-          s.imposterCount === 1 || s.imposterCount === 2 || s.imposterCount === 3
-            ? s.imposterCount
-            : 1,
-        speakingRounds: Number(s.speakingRounds),
-        speakingCycles:
-          s.speakingCycles !== undefined ? Number(s.speakingCycles) : 1,
-        wordSelectionMode:
-          s.wordSelectionMode === "manual" ? "manual" : "automatic",
-        votingDurationSeconds: Number(s.votingDurationSeconds),
-        onlineTurnDurationSeconds: GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
+      const s = (body.settings ?? {}) as Record<string, unknown>;
+      return {
+        action: "update_settings",
+        settings: normalizeRawRoomSettings(s),
       };
-      return { action: "update_settings", settings: parsed };
     }
     default:
       return null;

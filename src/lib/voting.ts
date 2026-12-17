@@ -1,4 +1,5 @@
 import { getRoundKey } from "./assignments.ts";
+import { getRoundPlayingPlayers } from "./roundParticipants.ts";
 import { validateBallot } from "./validation.ts";
 import type { PrivateVote, PublicRoomState } from "../types/game";
 
@@ -19,9 +20,7 @@ export type VoteEvaluation =
     };
 
 export function getEligibleVotingPlayerIds(room: PublicRoomState): string[] {
-  return Object.values(room.players ?? {})
-    .filter((p) => !p.isKicked && p.isActiveInGame)
-    .map((p) => p.playerId);
+  return getRoundPlayingPlayers(room).map((p) => p.playerId);
 }
 
 export function evaluateVoteSubmission(

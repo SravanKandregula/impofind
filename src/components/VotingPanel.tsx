@@ -4,6 +4,10 @@ import { get, ref } from "firebase/database";
 import { useEffect, useRef, useState } from "react";
 
 import { getFirebaseClient } from "@/lib/firebase/client";
+import {
+  getRoundPlayingPlayers,
+  isWordSetterOutForRound,
+} from "@/lib/roundParticipants";
 import type { PrivateVote, PublicRoomState } from "@/types/game";
 
 interface VotingPanelProps {
@@ -30,9 +34,11 @@ export function VotingPanel({
 
   const roundKey = `${roomState.currentGameNumber}_${roomState.currentRound}`;
   const requiredCount = roomState.settings.imposterCount;
-  const eligiblePlayers = Object.values(roomState.players ?? {})
-    .filter((p) => !p.isKicked && p.isActiveInGame)
-    .sort((a, b) => a.joinedAt - b.joinedAt);
+  const eligiblePlayers = getRoundPlayingPlayers(roomState).sort(
+    (a, b) => a.joinedAt - b.joinedAt
+  );
+  const isSetterOut =
+    isWordSetterOutForRound(roomState) && uid === roomState.wordSetterId;
   const isParticipating = eligiblePlayers.some((p) => p.playerId === uid);
   const hasVoted = Boolean(roomState.votedPlayerIds?.[uid]);
   const totalVoted = eligiblePlayers.filter(
@@ -165,7 +171,9 @@ export function VotingPanel({
 
       {!isParticipating ? (
         <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-          Sitting out this round — waiting for results.
+          {isSetterOut
+            ? "Word Setter (sitting out this round) — waiting for players to vote."
+            : "Sitting out this round — waiting for results."}
         </div>
       ) : hasVoted ? (
         <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4">

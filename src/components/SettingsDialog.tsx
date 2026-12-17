@@ -7,6 +7,8 @@ import { GAME_LIMITS } from "@/lib/config";
 import type {
   GameMode,
   ImposterCount,
+  ManualImposterMode,
+  ManualSetterMode,
   RoomSettings,
   WordSelectionMode,
 } from "@/types/game";
@@ -43,6 +45,8 @@ export function SettingsDialog({
   const current: RoomSettings = {
     ...(editable ? draft : settings),
     speakingCycles: (editable ? draft : settings).speakingCycles ?? 1,
+    manualImposterMode: (editable ? draft : settings).manualImposterMode ?? "random",
+    manualSetterMode: (editable ? draft : settings).manualSetterMode ?? "volunteer",
   };
 
   return (
@@ -185,6 +189,53 @@ export function SettingsDialog({
           </div>
         </div>
 
+        {current.wordSelectionMode === "manual" ? (
+          <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-amber-500/25 bg-amber-950/15 p-3.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <label htmlFor="modal-setter-mode" className="block text-xs font-medium text-amber-200">
+                Word Setter Pick
+              </label>
+              <select
+                id="modal-setter-mode"
+                disabled={!editable || busy}
+                value={current.manualSetterMode ?? "volunteer"}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    manualSetterMode: e.target.value as ManualSetterMode,
+                  })
+                }
+                className="w-full px-3 py-2 text-sm"
+              >
+                <option value="volunteer">Volunteer (Anyone Claims)</option>
+                <option value="random">Randomize Each Round</option>
+                <option value="host_selects">Host Selects Player</option>
+              </select>
+            </div>
+
+            <div className="space-y-1.5">
+              <label htmlFor="modal-imposter-mode" className="block text-xs font-medium text-amber-200">
+                Imposter Assignment
+              </label>
+              <select
+                id="modal-imposter-mode"
+                disabled={!editable || busy}
+                value={current.manualImposterMode ?? "random"}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    manualImposterMode: e.target.value as ManualImposterMode,
+                  })
+                }
+                className="w-full px-3 py-2 text-sm"
+              >
+                <option value="random">Random (Setter Plays)</option>
+                <option value="setter_chooses">Setter Picks (Setter Out)</option>
+              </select>
+            </div>
+          </div>
+        ) : null}
+
         {!editable ? (
           <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-xs text-slate-400">
             Only the host can edit settings while in Lobby.
@@ -198,6 +249,8 @@ export function SettingsDialog({
                 onSave({
                   ...draft,
                   speakingCycles: draft.speakingCycles ?? 1,
+                  manualImposterMode: draft.manualImposterMode ?? "random",
+                  manualSetterMode: draft.manualSetterMode ?? "volunteer",
                   onlineTurnDurationSeconds:
                     GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
                 })

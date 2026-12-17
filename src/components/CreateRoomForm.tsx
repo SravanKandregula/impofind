@@ -7,7 +7,13 @@ import { type FormEvent, useState } from "react";
 import { DEFAULT_ROOM_SETTINGS, GAME_LIMITS } from "@/lib/config";
 import { ensureAnonymousSession } from "@/lib/firebase/client";
 import { sanitizeDisplayName, validateGameSettings } from "@/lib/validation";
-import type { GameMode, ImposterCount, WordSelectionMode } from "@/types/game";
+import type {
+  GameMode,
+  ImposterCount,
+  ManualImposterMode,
+  ManualSetterMode,
+  WordSelectionMode,
+} from "@/types/game";
 
 interface CreateRoomFormProps {
   firebaseReady: boolean;
@@ -37,6 +43,13 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
   const [wordSelectionMode, setWordSelectionMode] = useState<WordSelectionMode>(
     DEFAULT_ROOM_SETTINGS.wordSelectionMode
   );
+  const [manualImposterMode, setManualImposterMode] =
+    useState<ManualImposterMode>(
+      DEFAULT_ROOM_SETTINGS.manualImposterMode ?? "random"
+    );
+  const [manualSetterMode, setManualSetterMode] = useState<ManualSetterMode>(
+    DEFAULT_ROOM_SETTINGS.manualSetterMode ?? "volunteer"
+  );
   const [votingDurationSeconds, setVotingDurationSeconds] = useState<number>(
     DEFAULT_ROOM_SETTINGS.votingDurationSeconds
   );
@@ -60,6 +73,8 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
       speakingRounds,
       speakingCycles,
       wordSelectionMode,
+      manualImposterMode,
+      manualSetterMode,
       votingDurationSeconds,
       onlineTurnDurationSeconds: GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
     });
@@ -235,6 +250,47 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
           </select>
         </div>
       </div>
+
+      {wordSelectionMode === "manual" ? (
+        <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-amber-500/25 bg-amber-950/15 p-3.5 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="create-setter-mode" className="block text-xs font-medium text-amber-200">
+              Word Setter Pick
+            </label>
+            <select
+              id="create-setter-mode"
+              value={manualSetterMode}
+              onChange={(e) =>
+                setManualSetterMode(e.target.value as ManualSetterMode)
+              }
+              disabled={submitting}
+              className="w-full px-3 py-2 text-sm"
+            >
+              <option value="volunteer">Volunteer (Anyone Claims)</option>
+              <option value="random">Randomize Each Round</option>
+              <option value="host_selects">Host Selects Player</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor="create-imposter-mode" className="block text-xs font-medium text-amber-200">
+              Imposter Assignment
+            </label>
+            <select
+              id="create-imposter-mode"
+              value={manualImposterMode}
+              onChange={(e) =>
+                setManualImposterMode(e.target.value as ManualImposterMode)
+              }
+              disabled={submitting}
+              className="w-full px-3 py-2 text-sm"
+            >
+              <option value="random">Random (Setter Plays)</option>
+              <option value="setter_chooses">Setter Picks (Setter Out)</option>
+            </select>
+          </div>
+        </div>
+      ) : null}
 
       {errorMsg ? (
         <div

@@ -1,5 +1,7 @@
 import { GAME_LIMITS } from "./config.ts";
 import type { ServerAssignmentRecord } from "./assignments.ts";
+import { getRoundPlayingPlayers } from "./roundParticipants.ts";
+import { pickRandomWordSetter } from "./wordSelection.ts";
 import type {
   PlayerPublicState,
   PrivateVote,
@@ -49,9 +51,7 @@ export function selectPluralityAccusedIds(
 export function getActiveGamePlayers(
   room: PublicRoomState
 ): PlayerPublicState[] {
-  return Object.values(room.players ?? {}).filter(
-    (p) => !p.isKicked && p.isActiveInGame
-  );
+  return getRoundPlayingPlayers(room);
 }
 
 export function allEligibleVotesSubmitted(room: PublicRoomState): boolean {
@@ -286,6 +286,11 @@ export function evaluateAdvanceFromResults(
   }
 
   if (room.currentRound < room.settings.speakingRounds) {
+    const autoSetter =
+      room.settings.wordSelectionMode === "manual" &&
+      (room.settings.manualSetterMode ?? "volunteer") === "random"
+        ? pickRandomWordSetter(room.players, room.wordSetterId)
+        : null;
     return {
       ok: true,
       nextRoom: {
@@ -298,8 +303,8 @@ export function evaluateAdvanceFromResults(
         turnDeadline: null,
         votingDeadline: null,
         resultsDeadline: null,
-        wordSetterId: null,
-        wordSetterName: null,
+        wordSetterId: autoSetter?.playerId ?? null,
+        wordSetterName: autoSetter?.displayName ?? null,
         turns: [],
         votedPlayerIds: {},
         latestResult: null,

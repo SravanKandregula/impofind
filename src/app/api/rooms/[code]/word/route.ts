@@ -21,6 +21,8 @@ interface RawWordBody {
   action?: unknown;
   mainWord?: unknown;
   relatedWord?: unknown;
+  targetPlayerId?: unknown;
+  imposterIds?: unknown;
 }
 
 function parseWordAction(body: RawWordBody): WordSelectionAction | null {
@@ -29,22 +31,37 @@ function parseWordAction(body: RawWordBody): WordSelectionAction | null {
       return { action: "select_automatic" };
     case "volunteer_setter":
       return { action: "volunteer_setter" };
+    case "select_setter":
+      if (typeof body.targetPlayerId !== "string" || !body.targetPlayerId.trim()) {
+        return null;
+      }
+      return {
+        action: "select_setter",
+        targetPlayerId: body.targetPlayerId.trim(),
+      };
+    case "assign_random_setter":
+      return { action: "assign_random_setter" };
     case "cancel_setter":
       return { action: "cancel_setter" };
     case "switch_to_automatic":
       return { action: "switch_to_automatic" };
-    case "submit_manual_words":
+    case "submit_manual_words": {
       if (
         typeof body.mainWord !== "string" ||
         typeof body.relatedWord !== "string"
       ) {
         return null;
       }
+      const imposterIds = Array.isArray(body.imposterIds)
+        ? body.imposterIds.filter((id): id is string => typeof id === "string")
+        : undefined;
       return {
         action: "submit_manual_words",
         mainWord: body.mainWord,
         relatedWord: body.relatedWord,
+        ...(imposterIds ? { imposterIds } : {}),
       };
+    }
     default:
       return null;
   }

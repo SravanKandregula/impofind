@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { SecretWordReveal } from "@/components/SecretWordReveal";
 import { GAME_LIMITS } from "@/lib/config";
+import { isWordSetterOutForRound } from "@/lib/roundParticipants";
 import type { PublicRoomState } from "@/types/game";
 
 interface SpeakingPanelProps {
@@ -38,7 +39,10 @@ export function SpeakingPanel({
   const totalCycles = Math.max(1, roomState.settings.speakingCycles ?? 1);
   const roundKey = `${roomState.currentGameNumber}_${roomState.currentRound}`;
   const turnKey = `${roundKey}_c${currentCycle}_i${roomState.currentTurnIndex}`;
-  const isParticipating = Boolean(roomState.players?.[uid]?.isActiveInGame);
+  const isSetterOut =
+    isWordSetterOutForRound(roomState) && uid === roomState.wordSetterId;
+  const isParticipating =
+    Boolean(roomState.players?.[uid]?.isActiveInGame) && !isSetterOut;
   const currentSpeaker = roomState.currentPlayerId
     ? roomState.players?.[roomState.currentPlayerId]
     : null;
@@ -128,13 +132,25 @@ export function SpeakingPanel({
 
   return (
     <div className="space-y-4">
-      <SecretWordReveal
-        roomId={roomId}
-        roundKey={roundKey}
-        uid={uid}
-        phase={roomState.phase}
-        isParticipating={isParticipating}
-      />
+      {isSetterOut ? (
+        <div className="surface-card space-y-1.5 border-amber-500/30 bg-amber-950/15 p-5">
+          <div className="text-sm font-semibold text-amber-200">
+            Word Setter — Sitting Out This Round
+          </div>
+          <p className="text-xs text-slate-300">
+            You chose the secret words and imposters for this round. Watch the
+            clues play out!
+          </p>
+        </div>
+      ) : (
+        <SecretWordReveal
+          roomId={roomId}
+          roundKey={roundKey}
+          uid={uid}
+          phase={roomState.phase}
+          isParticipating={isParticipating}
+        />
+      )}
 
       <div className="surface-card space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">

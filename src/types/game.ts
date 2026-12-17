@@ -2,6 +2,10 @@ export type GameMode = "local" | "online";
 
 export type WordSelectionMode = "automatic" | "manual";
 
+export type ManualImposterMode = "random" | "setter_chooses";
+
+export type ManualSetterMode = "volunteer" | "random" | "host_selects";
+
 export type ImposterCount = 1 | 2 | 3;
 
 export type RoomPhase =
@@ -28,6 +32,8 @@ export interface RoomSettings {
   speakingRounds: number;
   speakingCycles?: number;
   wordSelectionMode: WordSelectionMode;
+  manualImposterMode?: ManualImposterMode;
+  manualSetterMode?: ManualSetterMode;
   votingDurationSeconds: number;
   onlineTurnDurationSeconds: number;
 }
