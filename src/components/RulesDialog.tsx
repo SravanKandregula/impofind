@@ -15,38 +15,37 @@ export function RulesDialog({ open, onClose }: RulesDialogProps) {
           <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="font-semibold text-white">1. Get Your Secret Word</div>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Everyone receives the same main word, except hidden imposters who
-              receive a closely related word. In Manual mode, the host can let
-              anyone volunteer, randomize the word setter, or pick a player—and
-              optionally have the setter choose the imposters and sit out that
-              round. Tap <span className="text-amber-400">Reveal Word</span>{" "}
-              anytime while speaking for a private 7-second peek.
+              Most players get the same word, while hidden imposters get a similar
+              word. Tap <span className="text-amber-400">Reveal Word</span> anytime
+              while speaking for a private 7-second peek. (If Custom Words is on,
+              a word writer sets both words and can optionally choose who the
+              imposters are while sitting out.)
             </p>
           </li>
           <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="font-semibold text-white">2. Give One Clue</div>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              In <span className="text-white">Local</span> mode, say one clue aloud
-              with no timer. In <span className="text-white">Online</span> mode,
-              type one related word or confirm spoken within 45 seconds. Play
-              1–5 clue cycles around the circle per round (configurable in
-              Settings).
+              Give one clue without saying the word itself! Say it out loud in{" "}
+              <span className="text-white">In-person</span> mode, or type 1 word
+              within 45s in <span className="text-white">Online</span> mode. Use
+              the emoji buttons to react between turns!
             </p>
           </li>
           <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <div className="font-semibold text-white">3. Vote Out the Imposters</div>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Select 1, 2, or 3 suspects (matching imposter count). Votes stay
-              hidden until the timer finishes or everyone locks their ballot.
+              Tap the player(s) you suspect had a different word before time runs
+              out. Votes stay hidden until everyone locks in or the timer ends.
             </p>
           </li>
           <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-            <div className="font-semibold text-white">4. Scoring &amp; Rounds</div>
+            <div className="font-semibold text-white">4. Reveal, Points &amp; Awards</div>
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
-              Crew scores <span className="text-emerald-400">+1 pt</span> when the
-              imposters are caught; uncaught imposters score{" "}
-              <span className="text-rose-400">+1 pt</span>. If an imposter
-              disconnects mid-round, everyone gets +1 pt for a Draw.
+              Every round ends with a 10-second reveal popup showing the imposter,
+              your points (<span className="text-emerald-400">+1 pt</span> if crew
+              catches them; <span className="text-rose-400">+1 pt</span> if
+              imposter escapes), and a room points bar chart. Fun party awards
+              appear on the final leaderboard!
             </p>
           </li>
         </ol>

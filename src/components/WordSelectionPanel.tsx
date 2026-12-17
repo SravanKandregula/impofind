@@ -418,18 +418,21 @@ export function WordSelectionPanel({
                   htmlFor="manual-main-word"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Crew Word
+                  Crew Word <span className="text-slate-400">(most players get this)</span>
                 </label>
                 <input
                   id="manual-main-word"
                   type="text"
                   autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="next"
                   maxLength={GAME_LIMITS.MAX_CUSTOM_WORD_LENGTH}
                   placeholder="e.g. OCEAN"
                   value={mainWord}
                   onChange={(e) => setMainWord(e.target.value)}
                   disabled={busy}
-                  className="w-full px-3.5 py-2.5 text-sm"
+                  className="w-full px-3.5 py-2.5 text-base"
                   required
                 />
               </div>
@@ -439,18 +442,21 @@ export function WordSelectionPanel({
                   htmlFor="manual-related-word"
                   className="block text-xs font-medium text-slate-300"
                 >
-                  Imposter Word (Related)
+                  Imposter Word <span className="text-slate-400">(similar word for imposter)</span>
                 </label>
                 <input
                   id="manual-related-word"
                   type="text"
                   autoComplete="off"
+                  autoCorrect="off"
+                  spellCheck={false}
+                  enterKeyHint="done"
                   maxLength={GAME_LIMITS.MAX_CUSTOM_WORD_LENGTH}
                   placeholder="e.g. BEACH"
                   value={relatedWord}
                   onChange={(e) => setRelatedWord(e.target.value)}
                   disabled={busy}
-                  className="w-full px-3.5 py-2.5 text-sm"
+                  className="w-full px-3.5 py-2.5 text-base"
                   required
                 />
               </div>

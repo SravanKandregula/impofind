@@ -142,16 +142,16 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
   }
 
   const speakingCycles = settings.speakingCycles ?? 1;
+  const modeLabel =
+    settings.gameMode === "local" ? "In-person (no timer)" : "Online (45s/turn)";
   const manualTag =
     settings.wordSelectionMode === "manual" &&
     settings.manualImposterMode === "setter_chooses"
-      ? "Manual (Setter Out)"
+      ? "Custom Words (Setter Out)"
       : settings.wordSelectionMode === "automatic"
-        ? "Auto Words"
-        : "Manual Words";
-  const modeSummary = `${
-    settings.gameMode === "local" ? "Local" : "Online 45s"
-  } · ${settings.imposterCount} Imposter${
+        ? "Built-in Words"
+        : "Custom Words";
+  const modeSummary = `${modeLabel} · ${settings.imposterCount} Imposter${
     settings.imposterCount === 1 ? "" : "s"
   } · ${settings.speakingRounds} Round${
     settings.speakingRounds === 1 ? "" : "s"
@@ -182,8 +182,10 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
             <input
               id="landing-player-name"
               type="text"
+              autoComplete="name"
+              enterKeyHint="done"
               maxLength={GAME_LIMITS.MAX_DISPLAY_NAME_LENGTH}
-              placeholder="Enter your name"
+              placeholder="Enter your name (e.g. Alex)"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
               disabled={busyMode !== null}
@@ -200,14 +202,14 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
             >
               {busyMode === "create" ? "Creating Room..." : "Create Room"}
             </button>
-            <div className="flex items-center justify-between gap-2 px-0.5 text-xs text-slate-400">
-              <span>{modeSummary}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-xs text-slate-400">
+              <span className="min-w-0 leading-relaxed">{modeSummary}</span>
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="font-semibold text-amber-400 hover:text-amber-300"
+                className="shrink-0 font-semibold text-amber-400 hover:text-amber-300"
               >
-                Adjust
+                Edit Settings
               </button>
             </div>
           </div>
@@ -215,7 +217,7 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-white/15" />
             <span className="text-xs font-medium text-slate-400">
-              or join with code
+              Have a friend&apos;s room code?
             </span>
             <div className="h-px flex-1 bg-white/15" />
           </div>
@@ -225,8 +227,13 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
               <input
                 aria-label="Room Code"
                 type="text"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                enterKeyHint="go"
                 maxLength={GAME_LIMITS.ROOM_CODE_LENGTH}
-                placeholder="Room code"
+                placeholder="6-letter code"
                 value={roomCode}
                 onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
                 disabled={busyMode !== null}
@@ -251,6 +258,21 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
             </div>
           ) : null}
         </SpotlightCard>
+
+        <div className="mt-4 grid w-full grid-cols-3 gap-2 text-center text-xs text-slate-400">
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-2 py-2.5">
+            <div className="font-semibold text-white">1. Join</div>
+            <div className="mt-0.5 text-slate-400">4+ players</div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-2 py-2.5">
+            <div className="font-semibold text-white">2. Clues</div>
+            <div className="mt-0.5 text-slate-400">1 word each</div>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-white/[0.02] px-2 py-2.5">
+            <div className="font-semibold text-white">3. Vote</div>
+            <div className="mt-0.5 text-slate-400">Find imposter</div>
+          </div>
+        </div>
       </main>
 
       <SettingsDialog

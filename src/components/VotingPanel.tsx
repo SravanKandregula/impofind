@@ -145,10 +145,12 @@ export function VotingPanel({
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
           <h1 className="text-lg font-bold text-white">
-            Vote for {requiredCount} Imposter{requiredCount === 1 ? "" : "s"}
+            Vote for {requiredCount} Suspected Imposter
+            {requiredCount === 1 ? "" : "s"}
           </h1>
           <p className="text-xs text-slate-400">
-            Votes stay hidden until voting closes.
+            Tap {requiredCount} player{requiredCount === 1 ? "" : "s"} you think
+            had a different word. Votes stay secret until finished.
           </p>
         </div>
         <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">

@@ -346,7 +346,7 @@ export function ResultsPanel({
 
       {ballots.length > 0 ? (
         <div className="surface-card space-y-2 p-5">
-          <div className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          <div className="text-xs font-semibold tracking-wide text-slate-400">
             Votes Cast
           </div>
           <ul className="divide-y divide-white/10 text-sm">

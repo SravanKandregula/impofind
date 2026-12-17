@@ -135,6 +135,8 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
         <input
           id="host-name"
           type="text"
+          autoComplete="name"
+          enterKeyHint="done"
           maxLength={GAME_LIMITS.MAX_DISPLAY_NAME_LENGTH}
           placeholder="Enter your name"
           value={hostName}
@@ -157,7 +159,7 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
             disabled={submitting}
             className="w-full px-3 py-2 text-sm"
           >
-            <option value="local">Local (No timer)</option>
+            <option value="local">In-person (no timer)</option>
             <option value="online">Online (45s turn)</option>
           </select>
         </div>
@@ -200,7 +202,7 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
 
         <div className="space-y-1.5">
           <label htmlFor="speaking-cycles" className="block text-xs font-medium text-slate-300">
-            Word Cycles / Round
+            Clue Cycles / Round
           </label>
           <input
             id="speaking-cycles"
@@ -245,8 +247,8 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
             disabled={submitting}
             className="w-full px-3 py-2 text-sm"
           >
-            <option value="automatic">Automatic (Curated Bank)</option>
-            <option value="manual">Manual (Player Setter)</option>
+            <option value="automatic">Built-in Words (Auto)</option>
+            <option value="manual">Custom Words (Player writes)</option>
           </select>
         </div>
       </div>
@@ -255,7 +257,7 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
         <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-amber-500/25 bg-amber-950/15 p-3.5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <label htmlFor="create-setter-mode" className="block text-xs font-medium text-amber-200">
-              Word Setter Pick
+              Who Writes Words?
             </label>
             <select
               id="create-setter-mode"
@@ -266,15 +268,15 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
               disabled={submitting}
               className="w-full px-3 py-2 text-sm"
             >
-              <option value="volunteer">Volunteer (Anyone Claims)</option>
-              <option value="random">Randomize Each Round</option>
-              <option value="host_selects">Host Selects Player</option>
+              <option value="volunteer">Players Volunteer (Popup)</option>
+              <option value="random">Random Player Each Round</option>
+              <option value="host_selects">Host Chooses Player</option>
             </select>
           </div>
 
           <div className="space-y-1.5">
             <label htmlFor="create-imposter-mode" className="block text-xs font-medium text-amber-200">
-              Imposter Assignment
+              Who Picks Imposters?
             </label>
             <select
               id="create-imposter-mode"
@@ -285,8 +287,8 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
               disabled={submitting}
               className="w-full px-3 py-2 text-sm"
             >
-              <option value="random">Random (Setter Plays)</option>
-              <option value="setter_chooses">Setter Picks (Setter Out)</option>
+              <option value="random">Random (Writer Plays)</option>
+              <option value="setter_chooses">Word Writer Picks (Sits Out)</option>
             </select>
           </div>
         </div>

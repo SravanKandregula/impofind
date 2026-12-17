@@ -10,25 +10,28 @@ export default function HowToPlayPage() {
           <h1 className="text-2xl font-bold text-white">How to Play Impofind</h1>
           <ol className="space-y-3 text-sm text-slate-300">
             <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="font-semibold text-white">1. Get Your Secret Word</div>
-              <p className="mt-1 text-xs text-slate-400">
-                Crewmates share the same main word; imposters get a closely
-                related word. Tap Reveal Word for a 7-second peek anytime while
-                speaking.
+              <div className="font-semibold text-white">1. Join &amp; Get Your Word</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Play with 4+ friends using a 6-letter room code. Most players share
+                the same secret word while hidden imposters get a similar word. Tap
+                Reveal Word anytime while speaking for a private 7-second peek.
               </p>
             </li>
             <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="font-semibold text-white">2. Give One Clue</div>
-              <p className="mt-1 text-xs text-slate-400">
-                Speak aloud in Local mode (no timer) or type one word / confirm
-                spoken within 45 seconds in Online mode.
+              <div className="font-semibold text-white">2. Give One Clue &amp; React</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Say one clue aloud in In-person mode or type 1 word within 45s in
+                Online mode (for 1–5 cycles per round). Everyone can tap emoji
+                reactions between turns!
               </p>
             </li>
             <li className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
-              <div className="font-semibold text-white">3. Vote &amp; Score</div>
-              <p className="mt-1 text-xs text-slate-400">
-                Pick suspected imposters before the voting timer closes. Caught
-                imposters give crew +1 pt; escaped imposters earn +1 pt.
+              <div className="font-semibold text-white">3. Vote, Reveal &amp; Awards</div>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Vote for who seems suspicious. Caught imposters give Crew +1 pt;
+                escaped imposters earn +1 pt. Each round ends with a 10s reveal
+                popup and points bar graph, plus party awards on the final
+                leaderboard!
               </p>
             </li>
           </ol>

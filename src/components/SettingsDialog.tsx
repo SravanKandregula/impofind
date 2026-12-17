@@ -79,8 +79,8 @@ export function SettingsDialog({
               }
               className="w-full px-3 py-2 text-sm"
             >
-              <option value="local">Local (No timer)</option>
-              <option value="online">Online (45s turn)</option>
+              <option value="local">In-person (speak aloud, no timer)</option>
+              <option value="online">Online (type clues, 45s timer)</option>
             </select>
           </div>
 
@@ -129,11 +129,12 @@ export function SettingsDialog({
 
           <div className="space-y-1.5">
             <label htmlFor="modal-cycles" className="block text-xs font-medium text-slate-300">
-              Word Cycles / Round (1–{GAME_LIMITS.MAX_SPEAKING_CYCLES})
+              Clue Cycles / Round (1–{GAME_LIMITS.MAX_SPEAKING_CYCLES})
             </label>
             <input
               id="modal-cycles"
               type="number"
+              aria-describedby="modal-cycles-help"
               disabled={!editable || busy}
               min={GAME_LIMITS.MIN_SPEAKING_CYCLES}
               max={GAME_LIMITS.MAX_SPEAKING_CYCLES}
@@ -146,6 +147,9 @@ export function SettingsDialog({
               }
               className="w-full px-3 py-2 text-sm"
             />
+            <p id="modal-cycles-help" className="text-xs text-slate-400">
+              How many times everyone speaks before voting.
+            </p>
           </div>
 
           <div className="space-y-1.5">
@@ -185,8 +189,8 @@ export function SettingsDialog({
               }
               className="w-full px-3 py-2 text-sm"
             >
-              <option value="automatic">Automatic (Curated Bank)</option>
-              <option value="manual">Manual (Player Setter)</option>
+              <option value="automatic">Built-in Words (Auto)</option>
+              <option value="manual">Custom Words (Player writes)</option>
             </select>
           </div>
         </div>
@@ -195,7 +199,7 @@ export function SettingsDialog({
           <div className="grid grid-cols-1 gap-3.5 rounded-xl border border-amber-500/25 bg-amber-950/15 p-3.5 sm:grid-cols-2">
             <div className="space-y-1.5">
               <label htmlFor="modal-setter-mode" className="block text-xs font-medium text-amber-200">
-                Word Setter Pick
+                Who Writes Words?
               </label>
               <select
                 id="modal-setter-mode"
@@ -209,18 +213,19 @@ export function SettingsDialog({
                 }
                 className="w-full px-3 py-2 text-sm"
               >
-                <option value="volunteer">Volunteer (Anyone Claims)</option>
-                <option value="random">Randomize Each Round</option>
-                <option value="host_selects">Host Selects Player</option>
+                <option value="volunteer">Players Volunteer (Popup)</option>
+                <option value="random">Random Player Each Round</option>
+                <option value="host_selects">Host Chooses Player</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
               <label htmlFor="modal-imposter-mode" className="block text-xs font-medium text-amber-200">
-                Imposter Assignment
+                Who Picks Imposters?
               </label>
               <select
                 id="modal-imposter-mode"
+                aria-describedby="modal-imposter-help"
                 disabled={!editable || busy}
                 value={current.manualImposterMode ?? "random"}
                 onChange={(e) =>
@@ -231,9 +236,12 @@ export function SettingsDialog({
                 }
                 className="w-full px-3 py-2 text-sm"
               >
-                <option value="random">Random (Setter Plays)</option>
-                <option value="setter_chooses">Setter Picks (Setter Out)</option>
+                <option value="random">Random (Writer Plays)</option>
+                <option value="setter_chooses">Word Writer Picks (Sits Out)</option>
               </select>
+              <p id="modal-imposter-help" className="text-xs text-slate-400">
+                If writer picks imposters, they watch this round without playing.
+              </p>
             </div>
           </div>
         ) : null}

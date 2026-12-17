@@ -96,14 +96,22 @@ export function JoinRoomForm({
         <input
           id="room-code"
           type="text"
+          autoComplete="off"
+          autoCorrect="off"
+          autoCapitalize="characters"
+          spellCheck={false}
+          enterKeyHint="go"
           maxLength={GAME_LIMITS.ROOM_CODE_LENGTH}
           placeholder="e.g. G7X49K"
           value={roomCode}
           onChange={(e) => setRoomCode(e.target.value.toUpperCase())}
           disabled={submitting}
-          className="w-full px-3.5 py-2.5 text-center font-mono text-lg font-bold tracking-[0.22em] uppercase placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-500"
+          className="w-full px-3.5 py-2.5 text-center font-mono text-lg font-bold tracking-[0.22em] placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-slate-500"
           required
         />
+        <p className="text-xs text-slate-400">
+          Ask the host for the 6-character code or scan their QR link.
+        </p>
       </div>
 
       <div className="space-y-1.5">
@@ -113,6 +121,8 @@ export function JoinRoomForm({
         <input
           id="player-name"
           type="text"
+          autoComplete="name"
+          enterKeyHint="done"
           maxLength={GAME_LIMITS.MAX_DISPLAY_NAME_LENGTH}
           placeholder="Enter your name"
           value={displayName}

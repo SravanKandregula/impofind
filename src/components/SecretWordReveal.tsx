@@ -88,10 +88,10 @@ export function SecretWordReveal({
   return (
     <div className="surface-card space-y-3 p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold tracking-wide text-slate-300 uppercase">
+        <span className="text-xs font-semibold tracking-wide text-slate-300">
           Your Secret Word
         </span>
-        <span className="text-xs text-slate-400">Private to your screen</span>
+        <span className="text-xs text-slate-400">Only visible on your screen</span>
       </div>
 
       {!isParticipating ? (
@@ -119,14 +119,18 @@ export function SecretWordReveal({
               aria-live="polite"
               className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-400/50 bg-emerald-950/25 px-4 py-3"
             >
-              <span className="font-mono text-2xl font-extrabold tracking-[0.16em] text-white uppercase">
+              <span className="font-mono text-2xl font-extrabold tracking-[0.16em] text-white">
                 {revealedWord}
               </span>
               <span className="font-mono text-xs font-bold text-emerald-300">
                 Hides in {secondsLeft}s
               </span>
             </div>
-          ) : null}
+          ) : (
+            <p className="text-xs text-slate-400">
+              Make sure nobody else can see your screen before tapping.
+            </p>
+          )}
         </>
       )}
 

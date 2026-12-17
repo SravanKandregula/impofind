@@ -252,7 +252,8 @@ export function SpeakingPanel({
           isMyTurn ? (
             <div className="space-y-3">
               <p className="text-sm text-slate-300">
-                Say one related clue aloud to the group, then tap below.
+                Say <strong>one clue word</strong> aloud without saying the secret
+                word itself, then tap below.
               </p>
               <button
                 type="button"
@@ -270,31 +271,45 @@ export function SpeakingPanel({
                 }
                 className="wire-btn wire-btn-primary w-full"
               >
-                {busy ? "Passing Turn..." : "Word Spoken — Next Player"}
+                {busy ? "Passing Turn..." : "Done Speaking — Next Player"}
               </button>
             </div>
           ) : (
             <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-              Listening to{" "}
+              Listen to{" "}
               <span className="font-semibold text-white">
                 {currentSpeaker?.displayName ?? "active player"}
               </span>
-              ...
+              &apos;s clue out loud. React with emojis below!
             </div>
           )
         ) : isMyTurn ? (
           <form onSubmit={handleTypedSubmit} className="space-y-3">
-            <input
-              aria-label="Enter one related word"
-              type="text"
-              autoComplete="off"
-              maxLength={GAME_LIMITS.MAX_CUSTOM_WORD_LENGTH}
-              placeholder="Type one related word and press Enter..."
-              value={typedWord}
-              onChange={(e) => setTypedWord(e.target.value)}
-              disabled={busy}
-              className="w-full px-3.5 py-2.5 text-base"
-            />
+            <div className="space-y-1.5">
+              <input
+                aria-label="Enter one clue word"
+                type="text"
+                autoComplete="off"
+                autoCorrect="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                enterKeyHint="send"
+                maxLength={GAME_LIMITS.MAX_CUSTOM_WORD_LENGTH}
+                placeholder="Type 1 clue word (no spaces)..."
+                value={typedWord}
+                onChange={(e) => setTypedWord(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing && e.key === "Enter") {
+                    e.preventDefault();
+                  }
+                }}
+                disabled={busy}
+                className="w-full px-3.5 py-2.5 text-base"
+              />
+              <p className="text-xs text-slate-400">
+                Enter 1 word that hints at your secret word without giving it away.
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <button
@@ -362,7 +377,7 @@ export function SpeakingPanel({
                   type="button"
                   onClick={() => void onSendReaction(emoji)}
                   aria-label={`React with ${emoji}`}
-                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-3 text-lg transition hover:border-amber-400/50 hover:bg-amber-500/15 active:scale-95"
+                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-3 text-lg transition hover:border-amber-400/50 hover:bg-amber-500/15 active:scale-95"
                 >
                   {emoji}
                 </button>

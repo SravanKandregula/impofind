@@ -803,9 +803,14 @@ export function RoomConsole({
                                 className="wire-btn wire-btn-primary w-full"
                               >
                                 {canConfirmRoster
-                                  ? `Confirm Roster (${participatingPlayers.length} Players)`
-                                  : `Waiting for Players (${participatingPlayers.length}/${GAME_LIMITS.MIN_ACTIVE_PLAYERS})`}
+                                  ? `Lock Players & Get Ready (${participatingPlayers.length} Players)`
+                                  : `Need ${GAME_LIMITS.MIN_ACTIVE_PLAYERS}+ Players (${participatingPlayers.length}/${GAME_LIMITS.MIN_ACTIVE_PLAYERS})`}
                               </button>
+                              <p className="text-xs text-slate-400">
+                                {canConfirmRoster
+                                  ? "Next: Lock players, then tap Start Game."
+                                  : "Share the code or QR link above so friends can join."}
+                              </p>
                             </>
                           ) : (
                             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -833,7 +838,7 @@ export function RoomConsole({
                                 }
                                 className="wire-btn w-full"
                               >
-                                Edit Lobby
+                                Unlock Lobby
                               </button>
                             </div>
                           )}
