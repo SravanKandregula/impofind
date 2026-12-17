@@ -134,8 +134,14 @@ export function VotingPanel({
     }
   }
 
+  const typedTurns = Array.isArray(roomState.turns)
+    ? roomState.turns.filter((t) => t.submissionType === "typed" && t.submittedWord)
+    : [];
+  const lastTypedTurn =
+    typedTurns.length > 0 ? typedTurns[typedTurns.length - 1] : null;
+
   return (
-    <div className="surface-card space-y-4 p-6">
+    <div className="surface-card space-y-4 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
         <div>
           <h1 className="text-lg font-bold text-white">
@@ -149,6 +155,34 @@ export function VotingPanel({
           {totalVoted} / {eligiblePlayers.length} Voted
         </span>
       </div>
+
+      {lastTypedTurn ? (
+        <div className="space-y-2 rounded-xl border border-amber-400/35 bg-amber-950/15 p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-amber-200">
+              Final Clue · <strong className="text-white">{lastTypedTurn.displayName}</strong> wrote{" "}
+              <span className="ml-1 rounded border border-amber-300/45 bg-black/60 px-2 py-0.5 font-mono text-amber-300">
+                {lastTypedTurn.submittedWord}
+              </span>
+            </span>
+          </div>
+          {typedTurns.length > 1 ? (
+            <div className="flex flex-wrap gap-1.5 pt-1 text-xs">
+              {typedTurns.map((t) => (
+                <span
+                  key={t.turnId}
+                  className="rounded-md border border-white/10 bg-black/45 px-2 py-0.5 text-slate-300"
+                >
+                  {t.displayName}:{" "}
+                  <strong className="font-mono text-amber-300">
+                    {t.submittedWord}
+                  </strong>
+                </span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs font-semibold">

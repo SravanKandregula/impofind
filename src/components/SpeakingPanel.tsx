@@ -139,6 +139,11 @@ export function SpeakingPanel({
   const recentReactions = Array.isArray(roomState.recentReactions)
     ? roomState.recentReactions.filter((r) => nowMs - r.createdAt <= 25_000)
     : [];
+  const latestTurn = turns.length > 0 ? turns[turns.length - 1] : null;
+  const isFreshTypedClue =
+    Boolean(latestTurn) &&
+    latestTurn?.submissionType === "typed" &&
+    nowMs - (latestTurn?.completedAt ?? 0) <= 8_000;
 
   return (
     <div className="space-y-4">
@@ -192,6 +197,35 @@ export function SpeakingPanel({
             {roomState.currentTurnIndex + 1} / {Math.max(order.length, 1)}
           </span>
         </div>
+
+        {latestTurn && latestTurn.submissionType === "typed" ? (
+          <div
+            key={latestTurn.turnId}
+            role="status"
+            className="reaction-pill flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-400/55 bg-gradient-to-r from-amber-500/20 via-amber-950/35 to-black/60 px-4 py-3 shadow-md"
+          >
+            <div className="flex min-w-0 items-center gap-2.5">
+              {isFreshTypedClue ? (
+                <span className="shrink-0 rounded-full border border-amber-300/60 bg-amber-400/20 px-2 py-0.5 text-xs font-bold text-amber-200">
+                  New Clue
+                </span>
+              ) : (
+                <span className="shrink-0 text-xs font-medium text-amber-300/90">
+                  Last Clue
+                </span>
+              )}
+              <span className="truncate text-sm text-white">
+                <strong className="font-bold text-amber-200">
+                  {latestTurn.displayName}
+                </strong>{" "}
+                wrote
+              </span>
+            </div>
+            <span className="rounded-lg border border-amber-300/50 bg-black/70 px-3 py-1 font-mono text-base font-extrabold tracking-wide text-amber-300">
+              {latestTurn.submittedWord ?? ""}
+            </span>
+          </div>
+        ) : null}
 
         {!isLocal && roomState.turnDeadline != null ? (
           <div className="space-y-2">
@@ -378,16 +412,29 @@ export function SpeakingPanel({
               }
             }
 
+            const isLatestTyped =
+              Boolean(turnEntry) &&
+              turnEntry?.turnId === latestTurn?.turnId &&
+              turnEntry?.submissionType === "typed";
+
             return (
               <li
                 key={speakerId}
-                className="flex items-center justify-between gap-2 py-2"
+                className={`flex items-center justify-between gap-2 rounded-lg px-2 py-2 ${
+                  isLatestTyped ? "bg-amber-500/10" : ""
+                }`}
               >
                 <span className="font-medium text-white">
                   {idx + 1}. {p?.displayName ?? speakerId}
                   {speakerId === uid ? " (You)" : ""}
                 </span>
-                <span className={`text-xs ${badgeClass}`}>{badgeText}</span>
+                <span
+                  className={`text-xs ${badgeClass} ${
+                    isLatestTyped ? "rounded-md border border-amber-400/40 bg-black/50 px-2 py-0.5 font-mono text-sm" : ""
+                  }`}
+                >
+                  {badgeText}
+                </span>
               </li>
             );
           })}
