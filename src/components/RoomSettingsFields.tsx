@@ -22,12 +22,6 @@ interface ToggleOption<T extends string | number> {
   label: string;
 }
 
-interface CheckboxOption<T extends string> {
-  value: T;
-  label: string;
-  description: string;
-}
-
 const PLAY_MODE_OPTIONS: ToggleOption<GameMode>[] = [
   { value: "local", label: "In-person" },
   { value: "online", label: "Online" },
@@ -45,35 +39,15 @@ const IMPOSTER_COUNT_OPTIONS: ToggleOption<ImposterCount>[] = [
   { value: "random", label: "Random" },
 ];
 
-const SETTER_MODE_OPTIONS: CheckboxOption<ManualSetterMode>[] = [
-  {
-    value: "volunteer",
-    label: "Players Volunteer",
-    description: "Popup lets anyone volunteer to write the word.",
-  },
-  {
-    value: "random",
-    label: "Random Player",
-    description: "Automatically picks a word writer each round.",
-  },
-  {
-    value: "host_selects",
-    label: "Host Chooses",
-    description: "Host assigns who writes the word for the round.",
-  },
+const SETTER_MODE_OPTIONS: ToggleOption<ManualSetterMode>[] = [
+  { value: "volunteer", label: "Players Volunteer" },
+  { value: "random", label: "Random Player" },
+  { value: "host_selects", label: "Host Chooses" },
 ];
 
-const MANUAL_IMPOSTER_MODE_OPTIONS: CheckboxOption<ManualImposterMode>[] = [
-  {
-    value: "random",
-    label: "Random",
-    description: "Imposters chosen automatically (word writer still plays).",
-  },
-  {
-    value: "setter_chooses",
-    label: "Word Writer Picks",
-    description: "Word writer selects imposters and sits out this round.",
-  },
+const MANUAL_IMPOSTER_MODE_OPTIONS: ToggleOption<ManualImposterMode>[] = [
+  { value: "random", label: "Random" },
+  { value: "setter_chooses", label: "Word Writer Picks" },
 ];
 
 function ToggleGroup<T extends string | number>({
@@ -140,7 +114,7 @@ function CheckboxOptionList<T extends string>({
   onSelect,
 }: {
   legend: string;
-  options: CheckboxOption<T>[];
+  options: ToggleOption<T>[];
   value: T;
   disabled: boolean;
   onSelect: (nextValue: T) => void;
@@ -156,7 +130,7 @@ function CheckboxOptionList<T extends string>({
           return (
             <label
               key={opt.value}
-              className={`flex min-h-[44px] cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 transition ${
+              className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 transition ${
                 checked
                   ? "border-amber-400/65 bg-amber-400/15 text-white"
                   : "border-white/10 bg-black/40 text-slate-300 hover:border-white/25"
@@ -167,13 +141,10 @@ function CheckboxOptionList<T extends string>({
                 checked={checked}
                 disabled={disabled}
                 onChange={() => onSelect(opt.value)}
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-amber-400"
+                className="h-4 w-4 shrink-0 cursor-pointer accent-amber-400"
               />
-              <span className="min-w-0 flex-1 leading-snug">
-                <span className="block text-sm font-semibold">{opt.label}</span>
-                <span className="block text-xs text-slate-400">
-                  {opt.description}
-                </span>
+              <span className="min-w-0 flex-1 text-sm font-semibold">
+                {opt.label}
               </span>
             </label>
           );
