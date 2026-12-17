@@ -309,3 +309,49 @@ test("host_selects + setter_chooses excludes word setter from speaking, voting, 
     assert.equal(adv.nextRoom.wordSetterId, null);
   }
 });
+
+test("RTDB-stripped undefined wordSetterId works for volunteer_setter and random rotates each round", () => {
+  const volunteerRoom = makeManualRoom({
+    manualSetterMode: "volunteer",
+    manualImposterMode: "setter_chooses",
+    speakingRounds: 2,
+  });
+
+  // Simulate Firebase RTDB stripping wordSetterId: null -> undefined
+  const rtdbStripped = { ...volunteerRoom } as Record<string, unknown>;
+  delete rtdbStripped.wordSetterId;
+  delete rtdbStripped.wordSetterName;
+
+  const claimed = evaluateWordSelectionAction(
+    rtdbStripped as unknown as PublicRoomState,
+    "uid-2",
+    { action: "volunteer_setter" },
+    1400
+  );
+  assert.equal(claimed.ok, true);
+  if (claimed.ok) {
+    assert.equal(claimed.nextRoom.wordSetterId, "uid-2");
+    assert.equal(claimed.nextRoom.wordSetterName, "Chloe");
+  }
+
+  // Randomize setter rotates away from previous round's setter on Round 2
+  const randomRoom = makeManualRoom({
+    manualSetterMode: "random",
+    manualImposterMode: "setter_chooses",
+    speakingRounds: 2,
+  });
+  const round1Setter = randomRoom.wordSetterId!;
+  const roundResultsRoom: PublicRoomState = {
+    ...randomRoom,
+    phase: "ROUND_RESULTS",
+    resultsDeadline: 1000,
+  };
+  const round2 = evaluateAdvanceFromResults(roundResultsRoom, "uid-host", 2000);
+  assert.equal(round2.ok, true);
+  if (round2.ok) {
+    assert.equal(round2.nextRoom.phase, "WORD_SELECTION");
+    assert.equal(round2.nextRoom.currentRound, 2);
+    assert.ok(Boolean(round2.nextRoom.wordSetterId));
+    assert.notEqual(round2.nextRoom.wordSetterId, round1Setter);
+  }
+});

@@ -67,7 +67,7 @@ export function SpeakingPanel({
       const currentNow = Date.now();
       setNowMs(currentNow);
       if (
-        roomState.turnDeadline !== null &&
+        roomState.turnDeadline != null &&
         currentNow >= roomState.turnDeadline &&
         isParticipating
       ) {
@@ -102,7 +102,7 @@ export function SpeakingPanel({
   const totalOnlineMs =
     roomState.settings.onlineTurnDurationSeconds * 1000 || 45_000;
   const remainingMs =
-    !isLocal && roomState.turnDeadline !== null
+    !isLocal && roomState.turnDeadline != null
       ? Math.max(0, roomState.turnDeadline - nowMs)
       : 0;
   const remainingSeconds = (remainingMs / 1000).toFixed(1);
@@ -130,10 +130,13 @@ export function SpeakingPanel({
     }
   }
 
+  const roomHasSetterOut =
+    isWordSetterOutForRound(roomState) && Boolean(roomState.wordSetterName);
+
   return (
     <div className="space-y-4">
       {isSetterOut ? (
-        <div className="surface-card space-y-1.5 border-amber-500/30 bg-amber-950/15 p-5">
+        <div className="surface-card space-y-2 border-amber-500/35 bg-amber-950/20 p-5">
           <div className="text-sm font-semibold text-amber-200">
             Word Setter — Sitting Out This Round
           </div>
@@ -141,15 +144,28 @@ export function SpeakingPanel({
             You chose the secret words and imposters for this round. Watch the
             clues play out!
           </p>
+          <div className="rounded-lg border border-amber-400/35 bg-black/40 px-3 py-2 text-xs font-semibold text-amber-300">
+            🤫 Shuuuuuuuu... don&apos;t reveal the imposter!
+          </div>
         </div>
       ) : (
-        <SecretWordReveal
-          roomId={roomId}
-          roundKey={roundKey}
-          uid={uid}
-          phase={roomState.phase}
-          isParticipating={isParticipating}
-        />
+        <>
+          {roomHasSetterOut ? (
+            <div className="rounded-xl border border-amber-500/25 bg-amber-950/15 px-4 py-2.5 text-xs text-amber-200">
+              Word Setter (sitting out this round):{" "}
+              <span className="font-semibold text-white">
+                {roomState.wordSetterName}
+              </span>
+            </div>
+          ) : null}
+          <SecretWordReveal
+            roomId={roomId}
+            roundKey={roundKey}
+            uid={uid}
+            phase={roomState.phase}
+            isParticipating={isParticipating}
+          />
+        </>
       )}
 
       <div className="surface-card space-y-4 p-5">
@@ -170,7 +186,7 @@ export function SpeakingPanel({
           </span>
         </div>
 
-        {!isLocal && roomState.turnDeadline !== null ? (
+        {!isLocal && roomState.turnDeadline != null ? (
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs font-semibold">
               <span className={timerUrgent ? "text-rose-400" : "text-amber-300"}>

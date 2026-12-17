@@ -277,7 +277,7 @@ export function evaluateAdvanceFromResults(
     };
   }
 
-  if (room.resultsDeadline !== null && now < room.resultsDeadline) {
+  if (room.resultsDeadline != null && now < room.resultsDeadline) {
     return {
       ok: false,
       status: 409,

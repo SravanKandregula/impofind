@@ -178,7 +178,7 @@ export function evaluateWordSelectionAction(
         error: "In this room, the word setter is assigned by the host or randomized.",
       };
     }
-    if (room.wordSetterId !== null) {
+    if (room.wordSetterId) {
       return {
         ok: false,
         status: 409,

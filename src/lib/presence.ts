@@ -47,7 +47,7 @@ export function evaluatePresenceReconciliation(
     if (pres.connected) {
       if (
         player.connectionStatus !== "connected" ||
-        player.disconnectedAt !== null
+        player.disconnectedAt != null
       ) {
         updatedPlayers[uid] = {
           ...player,

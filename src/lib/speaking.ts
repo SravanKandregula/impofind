@@ -194,7 +194,7 @@ export function evaluateTurnAction(
   }
 
   if (payload.action === "timeout") {
-    if (room.turnDeadline === null || now < room.turnDeadline) {
+    if (room.turnDeadline == null || now < room.turnDeadline) {
       return {
         ok: false,
         status: 409,
@@ -215,7 +215,7 @@ export function evaluateTurnAction(
     };
   }
 
-  if (room.turnDeadline !== null && now > room.turnDeadline) {
+  if (room.turnDeadline != null && now > room.turnDeadline) {
     return {
       ok: false,
       status: 409,

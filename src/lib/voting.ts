@@ -37,7 +37,7 @@ export function evaluateVoteSubmission(
     };
   }
 
-  if (room.votingDeadline !== null && now > room.votingDeadline) {
+  if (room.votingDeadline != null && now > room.votingDeadline) {
     return {
       ok: false,
       status: 409,

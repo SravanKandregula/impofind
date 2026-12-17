@@ -76,7 +76,7 @@ export function VotingPanel({
       const currentNow = Date.now();
       setNowMs(currentNow);
       const expired =
-        roomState.votingDeadline !== null &&
+        roomState.votingDeadline != null &&
         currentNow >= roomState.votingDeadline;
       if ((allVoted || expired) && isParticipating) {
         const slot = Math.floor(currentNow / 1500);
@@ -109,7 +109,7 @@ export function VotingPanel({
     Math.min(100, (remainingMs / totalVotingMs) * 100)
   );
   const timerUrgent = remainingMs <= 5_000;
-  const votingExpired = roomState.votingDeadline !== null && remainingMs === 0;
+  const votingExpired = roomState.votingDeadline != null && remainingMs === 0;
 
   function toggleSuspect(suspectId: string) {
     if (hasVoted || busy || votingExpired) return;
@@ -170,10 +170,17 @@ export function VotingPanel({
       </div>
 
       {!isParticipating ? (
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
-          {isSetterOut
-            ? "Word Setter (sitting out this round) — waiting for players to vote."
-            : "Sitting out this round — waiting for results."}
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-sm text-slate-300">
+          <div>
+            {isSetterOut
+              ? "Word Setter (sitting out this round) — waiting for players to vote."
+              : "Sitting out this round — waiting for results."}
+          </div>
+          {isSetterOut ? (
+            <div className="text-xs font-semibold text-amber-300">
+              🤫 Shuuuuuuuu... don&apos;t reveal the imposter!
+            </div>
+          ) : null}
         </div>
       ) : hasVoted ? (
         <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-4">

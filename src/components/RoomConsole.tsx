@@ -15,6 +15,7 @@ import { WireframeShell } from "@/components/WireframeShell";
 import { WordSelectionPanel } from "@/components/WordSelectionPanel";
 import { GAME_LIMITS } from "@/lib/config";
 import { ensureAnonymousSession, getFirebaseClient } from "@/lib/firebase/client";
+import { isWordSetterOutForRound } from "@/lib/roundParticipants";
 import { buildJoinUrl } from "@/lib/roomUrl";
 import type { PublicRoomState } from "@/types/game";
 
@@ -830,6 +831,19 @@ export function RoomConsole({
                     const isActiveTurn =
                       roomState.phase === "SPEAKING" &&
                       roomState.currentPlayerId === player.playerId;
+                    const showSetterBadge =
+                      roomState.settings.wordSelectionMode === "manual" &&
+                      Boolean(roomState.wordSetterId) &&
+                      roomState.wordSetterId === player.playerId &&
+                      [
+                        "WORD_SELECTION",
+                        "WORD_ASSIGNMENT",
+                        "SPEAKING",
+                        "VOTING",
+                        "ROUND_RESULTS",
+                      ].includes(roomState.phase);
+                    const setterOutBadge =
+                      showSetterBadge && isWordSetterOutForRound(roomState);
 
                     return (
                       <li key={player.playerId} className="space-y-2 py-2.5">
@@ -851,6 +865,11 @@ export function RoomConsole({
                               {player.playerId === loadState.uid ? (
                                 <span className="rounded-md bg-white/10 px-1.5 py-0.5 text-xs font-medium text-slate-300">
                                   You
+                                </span>
+                              ) : null}
+                              {showSetterBadge ? (
+                                <span className="rounded-md border border-amber-400/35 bg-amber-500/15 px-1.5 py-0.5 text-xs font-semibold text-amber-200">
+                                  {setterOutBadge ? "Word Setter · Out" : "Word Setter"}
                                 </span>
                               ) : null}
                               {!player.isActiveInGame ? (

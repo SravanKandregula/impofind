@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { ModalDialog } from "@/components/ModalDialog";
 import { GAME_LIMITS } from "@/lib/config";
@@ -34,12 +34,14 @@ export function SettingsDialog({
 }: SettingsDialogProps) {
   const [draft, setDraft] = useState<RoomSettings>(settings);
   const [confirmClose, setConfirmClose] = useState(false);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (open) {
+    if (open && !wasOpenRef.current) {
       setDraft(settings);
       setConfirmClose(false);
     }
+    wasOpenRef.current = open;
   }, [open, settings]);
 
   const current: RoomSettings = {
