@@ -576,6 +576,46 @@ export function RoomConsole({
     }
   }
 
+  async function submitGameFeedback(payload: {
+    rating: number;
+    review: string;
+    faults: string;
+    modifications: string;
+  }): Promise<{ ok: boolean; emailed?: boolean; error?: string }> {
+    try {
+      const { idToken } = await ensureAnonymousSession();
+      const response = await fetch(
+        `/api/rooms/${encodeURIComponent(normalizedCode)}/feedback`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
+      const data = (await response.json()) as {
+        ok?: boolean;
+        emailed?: boolean;
+        error?: string;
+      };
+      if (!response.ok || !data.ok) {
+        return {
+          ok: false,
+          error: data.error ?? "Unable to send feedback.",
+        };
+      }
+      return { ok: true, emailed: Boolean(data.emailed) };
+    } catch (error) {
+      return {
+        ok: false,
+        error:
+          error instanceof Error ? error.message : "Failed to submit feedback.",
+      };
+    }
+  }
+
   const allNonKickedPlayers = roomState
     ? Object.values(roomState.players ?? {})
         .filter((p) => !p.isKicked)
@@ -740,6 +780,7 @@ export function RoomConsole({
                       "Lobby ready for next game."
                     )
                   }
+                  onSubmitFeedback={submitGameFeedback}
                 />
               ) : (
                 <SpotlightCard className="space-y-6 p-6">
