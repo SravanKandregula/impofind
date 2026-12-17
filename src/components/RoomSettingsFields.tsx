@@ -130,11 +130,9 @@ function CheckboxOptionList<T extends string>({
           return (
             <label
               key={opt.value}
-              className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2 transition ${
-                checked
-                  ? "border-amber-400/65 bg-amber-400/15 text-white"
-                  : "border-white/10 bg-black/40 text-slate-300 hover:border-white/25"
-              } ${disabled ? "cursor-not-allowed opacity-60" : ""}`}
+              className={`flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-slate-200 transition hover:border-white/25 ${
+                disabled ? "cursor-not-allowed opacity-60" : ""
+              }`}
             >
               <input
                 type="checkbox"
