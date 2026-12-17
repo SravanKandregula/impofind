@@ -1,6 +1,14 @@
 "use client";
 
+import { computePartyAwards } from "@/lib/awards";
 import type { PublicRoomState } from "@/types/game";
+
+const AWARD_TONES = {
+  rose: "border-rose-400/35 bg-rose-950/20 text-rose-200",
+  emerald: "border-emerald-400/35 bg-emerald-950/20 text-emerald-200",
+  amber: "border-amber-400/35 bg-amber-950/20 text-amber-200",
+  sky: "border-sky-400/35 bg-sky-950/20 text-sky-200",
+} as const;
 
 interface LeaderboardPanelProps {
   roomState: PublicRoomState;
@@ -29,6 +37,7 @@ export function LeaderboardPanel({
   const history = Array.isArray(roomState.roundHistory)
     ? roomState.roundHistory
     : [];
+  const awards = computePartyAwards(roomState);
 
   let currentRank = 1;
 
@@ -93,9 +102,41 @@ export function LeaderboardPanel({
         )}
       </div>
 
+      {awards.length > 0 ? (
+        <div className="surface-card space-y-3 p-5 sm:p-6">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-bold text-white">Party Awards</h2>
+            <span className="text-xs text-slate-400">Match Highlights</span>
+          </div>
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+            {awards.map((award) => (
+              <div
+                key={award.id}
+                className={`rounded-xl border p-3.5 ${AWARD_TONES[award.tone]}`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-sm font-bold text-white">
+                    {award.emoji} {award.title}
+                  </span>
+                  <span className="rounded-full bg-black/40 px-2 py-0.5 font-mono text-xs text-slate-200">
+                    {award.statLabel}
+                  </span>
+                </div>
+                <div className="mt-1.5 text-sm font-semibold">
+                  {award.winners.join(", ")}
+                </div>
+                <div className="mt-0.5 text-xs text-slate-300/80">
+                  {award.subtitle}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {history.length > 0 ? (
         <div className="surface-card space-y-2 p-5">
-          <div className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
+          <div className="text-xs font-semibold tracking-wide text-slate-400">
             Round Summary
           </div>
           <ul className="divide-y divide-white/10 text-xs">

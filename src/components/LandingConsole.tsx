@@ -161,17 +161,17 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
 
   return (
     <WireframeShell onOpenSettings={() => setSettingsOpen(true)}>
-      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-4 py-8">
-        <div className="mb-6 text-center">
-          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
+      <main className="mx-auto flex w-full max-w-md flex-1 flex-col items-center justify-center px-3 py-6 sm:max-w-lg sm:px-6 sm:py-10">
+        <div className="mb-5 text-center sm:mb-7">
+          <h1 className="text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
             Impofind
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-slate-400 sm:text-base">
             One secret word. One hidden imposter. Give your best clue.
           </p>
         </div>
 
-        <SpotlightCard className="w-full space-y-5 p-6 shadow-2xl">
+        <SpotlightCard className="w-full space-y-5 p-5 shadow-2xl sm:p-7">
           <div className="space-y-2">
             <label
               htmlFor="landing-player-name"

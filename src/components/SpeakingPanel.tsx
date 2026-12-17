@@ -4,6 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { SecretWordReveal } from "@/components/SecretWordReveal";
 import { GAME_LIMITS } from "@/lib/config";
+import { PARTY_EMOJIS } from "@/lib/reactions";
 import { isWordSetterOutForRound } from "@/lib/roundParticipants";
 import type { PublicRoomState } from "@/types/game";
 
@@ -21,6 +22,7 @@ interface SpeakingPanelProps {
     expectedCycle: number,
     expectedTurnIndex: number
   ) => Promise<void>;
+  onSendReaction?: (emoji: string) => Promise<void>;
 }
 
 export function SpeakingPanel({
@@ -30,6 +32,7 @@ export function SpeakingPanel({
   busy,
   onTurnAction,
   onTurnTimeout,
+  onSendReaction,
 }: SpeakingPanelProps) {
   const [typedWord, setTypedWord] = useState("");
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
@@ -132,6 +135,10 @@ export function SpeakingPanel({
 
   const roomHasSetterOut =
     isWordSetterOutForRound(roomState) && Boolean(roomState.wordSetterName);
+
+  const recentReactions = Array.isArray(roomState.recentReactions)
+    ? roomState.recentReactions.filter((r) => nowMs - r.createdAt <= 25_000)
+    : [];
 
   return (
     <div className="space-y-4">
@@ -292,6 +299,43 @@ export function SpeakingPanel({
             ...
           </div>
         )}
+
+        {onSendReaction ? (
+          <div className="space-y-2.5 border-t border-white/10 pt-3">
+            <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
+              <span className="font-medium text-slate-300">Crowd Reactions</span>
+              <span>Tap to react between clues</span>
+            </div>
+            {recentReactions.length > 0 ? (
+              <div className="flex flex-wrap gap-1.5">
+                {recentReactions.slice(-6).map((rx) => (
+                  <span
+                    key={rx.id}
+                    className="reaction-pill inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs text-slate-200"
+                  >
+                    <span className="text-sm leading-none">{rx.emoji}</span>
+                    <span className="max-w-24 truncate text-slate-300">
+                      {rx.displayName}
+                    </span>
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
+              {PARTY_EMOJIS.map((emoji) => (
+                <button
+                  key={emoji}
+                  type="button"
+                  onClick={() => void onSendReaction(emoji)}
+                  aria-label={`React with ${emoji}`}
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-3 text-lg transition hover:border-amber-400/50 hover:bg-amber-500/15 active:scale-95"
+                >
+                  {emoji}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       <div className="surface-card space-y-3 p-5">

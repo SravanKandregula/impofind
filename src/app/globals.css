@@ -128,8 +128,8 @@ select {
 /* Native <dialog> modal rules */
 dialog.impofind-dialog {
   margin: auto;
-  width: min(92vw, 32rem);
-  max-height: 88dvh;
+  width: min(94vw, 35rem);
+  max-height: 90dvh;
   padding: 0;
   border: 1px solid var(--border-strong);
   border-radius: 16px;
@@ -182,4 +182,19 @@ button.dialog-close-compact {
   min-inline-size: 32px;
   width: 32px;
   height: 32px;
+}
+
+@keyframes reactionPop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.88);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.reaction-pill {
+  animation: reactionPop 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }

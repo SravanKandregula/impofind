@@ -557,6 +557,25 @@ export function RoomConsole({
     }
   }
 
+  async function sendReaction(emoji: string): Promise<void> {
+    try {
+      const { idToken } = await ensureAnonymousSession();
+      await fetch(
+        `/api/rooms/${encodeURIComponent(normalizedCode)}/react`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({ emoji }),
+        }
+      );
+    } catch {
+      // Cooldown or transient errors fail silently for reactions.
+    }
+  }
+
   const allNonKickedPlayers = roomState
     ? Object.values(roomState.players ?? {})
         .filter((p) => !p.isKicked)
@@ -595,7 +614,7 @@ export function RoomConsole({
       rightStatus={phaseLabel}
       onOpenSettings={roomState ? () => setSettingsOpen(true) : undefined}
     >
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6">
+      <main className="mx-auto flex w-full max-w-7xl flex-1 flex-col px-3 py-4 sm:px-6 sm:py-6">
         {loadState.status === "loading" ? (
           <div className="flex flex-1 items-center justify-center">
             <div className="surface-card px-6 py-4 text-sm text-slate-300">
@@ -643,8 +662,8 @@ export function RoomConsole({
         ) : null}
 
         {loadState.status === "connected" && roomState ? (
-          <div className="grid flex-1 grid-cols-1 gap-6 lg:grid-cols-12">
-            <section className="space-y-4 lg:col-span-8">
+          <div className="grid flex-1 grid-cols-1 gap-4 sm:gap-6 md:grid-cols-12">
+            <section className="space-y-4 md:col-span-7 xl:col-span-8">
               {actionError ? (
                 <div
                   role="alert"
@@ -692,6 +711,7 @@ export function RoomConsole({
                   busy={busyAction}
                   onTurnAction={sendTurnAction}
                   onTurnTimeout={triggerTurnTimeout}
+                  onSendReaction={sendReaction}
                 />
               ) : roomState.phase === "VOTING" ? (
                 <VotingPanel
@@ -831,7 +851,7 @@ export function RoomConsole({
               )}
             </section>
 
-            <aside className="lg:col-span-4">
+            <aside className="md:sticky md:top-20 md:col-span-5 md:self-start xl:col-span-4">
               <div className="surface-card space-y-3 p-5">
                 <div className="flex items-center justify-between border-b border-white/10 pb-3">
                   <h2 className="text-sm font-bold text-white">

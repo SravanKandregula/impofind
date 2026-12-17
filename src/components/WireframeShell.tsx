@@ -26,7 +26,7 @@ export function WireframeShell({
       <VortexBackground />
 
       <header className="relative z-10 w-full border-b border-white/10 bg-black/80 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-6 sm:py-3">
           <Link
             href="/"
             className="flex items-center gap-2.5 text-white no-underline"
@@ -113,6 +113,19 @@ export function WireframeShell({
             ) : null}
           </div>
         </div>
+        {centerStatus ? (
+          <div className="flex items-center justify-center gap-2 border-t border-white/10 bg-white/[0.02] px-3 py-1.5 text-xs font-medium text-slate-200 sm:hidden">
+            <span className="font-mono font-bold tracking-wider text-amber-300">
+              {centerStatus}
+            </span>
+            {rightStatus ? (
+              <>
+                <span className="text-white/25">·</span>
+                <span className="text-emerald-400">{rightStatus}</span>
+              </>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       <div className="relative z-10 flex flex-1 flex-col">{children}</div>

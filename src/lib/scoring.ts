@@ -307,6 +307,7 @@ export function evaluateAdvanceFromResults(
         wordSetterId: autoSetter?.playerId ?? null,
         wordSetterName: autoSetter?.displayName ?? null,
         turns: [],
+        recentReactions: [],
         votedPlayerIds: {},
         latestResult: null,
       },

@@ -61,6 +61,14 @@ export interface TurnEntry {
   completedAt: number;
 }
 
+export interface ReactionEntry {
+  id: string;
+  playerId: string;
+  displayName: string;
+  emoji: string;
+  createdAt: number;
+}
+
 export interface PrivateAssignment {
   roundNumber: number;
   secretWord: string;
@@ -129,6 +137,7 @@ export interface PublicRoomState {
   wordSetterName: string | null;
   players: Record<string, PlayerPublicState>;
   turns: TurnEntry[];
+  recentReactions?: ReactionEntry[];
   votedPlayerIds: Record<string, boolean>;
   latestResult: RoundResult | null;
   roundHistory: RoundResult[];
