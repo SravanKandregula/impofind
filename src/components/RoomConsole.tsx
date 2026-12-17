@@ -65,6 +65,11 @@ export function RoomConsole({
   const [actionError, setActionError] = useState("");
   const [actionNotice, setActionNotice] = useState("");
 
+  useEffect(() => {
+    setActionNotice("");
+    setActionError("");
+  }, [roomState?.phase]);
+
   const clientShareUrl = useMemo(() => {
     const origin =
       typeof window !== "undefined" ? window.location.origin : appUrl;
@@ -715,7 +720,50 @@ export function RoomConsole({
                 </div>
               ) : null}
 
-              {actionNotice ? (
+              {roomState.phase === "SPEAKING" ? (
+                <div
+                  role="status"
+                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-2.5 text-xs ${
+                    roomState.currentPlayerId === loadState.uid
+                      ? "border-amber-400/60 bg-amber-500/15 text-amber-100"
+                      : "border-emerald-500/40 bg-emerald-950/25 text-emerald-200"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 shrink-0 rounded-full animate-pulse ${
+                        roomState.currentPlayerId === loadState.uid
+                          ? "bg-amber-400"
+                          : "bg-emerald-400"
+                      }`}
+                    />
+                    <span>
+                      {roomState.currentPlayerId === loadState.uid ? (
+                        <>
+                          <strong className="font-bold text-white">You</strong>{" "}
+                          are speaking now
+                        </>
+                      ) : (
+                        <>
+                          Speaking now:{" "}
+                          <strong className="font-bold text-white">
+                            {roomState.players?.[roomState.currentPlayerId ?? ""]
+                              ?.displayName ?? "Player"}
+                          </strong>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                  <span className="font-mono text-[11px] text-slate-300">
+                    Round {roomState.currentRound}/
+                    {roomState.settings.speakingRounds}
+                    {(roomState.settings.speakingCycles ?? 1) > 1
+                      ? ` · Cycle ${Math.max(1, roomState.currentSpeakingCycle || 1)}/${roomState.settings.speakingCycles}`
+                      : ""}
+                  </span>
+                </div>
+              ) : actionNotice ? (
                 <div
                   role="status"
                   className="rounded-xl border border-emerald-500/40 bg-emerald-950/25 px-4 py-2.5 text-xs text-emerald-300"

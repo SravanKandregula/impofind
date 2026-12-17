@@ -11,6 +11,20 @@ export const PARTY_EMOJIS = [
   "🤯",
 ] as const;
 
+export const PARTY_REACTION_LABELS: Record<
+  (typeof PARTY_EMOJIS)[number],
+  string
+> = {
+  "😂": "Haha",
+  "🤨": "Sus",
+  "🔥": "Fire",
+  "👀": "Eyes",
+  "💀": "Dead",
+  "🤫": "Shh",
+  "👏": "Clap",
+  "🤯": "Whoa",
+};
+
 export const REACTION_COOLDOWN_MS = 600;
 export const MAX_RECENT_REACTIONS = 10;
 

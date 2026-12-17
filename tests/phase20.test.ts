@@ -7,6 +7,7 @@ import { evaluateWordAssignment } from "../src/lib/assignments.ts";
 import { DEFAULT_ROOM_SETTINGS } from "../src/lib/config.ts";
 import { evaluateHostAction } from "../src/lib/hostControls.ts";
 import { evaluateJoinAttempt } from "../src/lib/lobby.ts";
+import { PARTY_EMOJIS, PARTY_REACTION_LABELS } from "../src/lib/reactions.ts";
 import { buildInitialRoomState } from "../src/lib/room.ts";
 import {
   getAllowedImposterCountsForPlayers,
@@ -81,6 +82,27 @@ test("Settings UI uses toggle buttons and checkbox options with Random imposters
   assert.ok(fieldsSource.includes("Who Picks Imposters?"));
   assert.ok(fieldsSource.includes('type="checkbox"'));
   assert.ok(fieldsSource.includes("aria-pressed={active}"));
+});
+
+test("Speaking phase shows live speaker banner in place of action notice and formats Crowd Reactions cleanly", () => {
+  const roomConsoleSource = readFileSync(
+    resolve(process.cwd(), "src/components/RoomConsole.tsx"),
+    "utf8"
+  );
+  const speakingPanelSource = readFileSync(
+    resolve(process.cwd(), "src/components/SpeakingPanel.tsx"),
+    "utf8"
+  );
+
+  assert.ok(roomConsoleSource.includes('roomState.phase === "SPEAKING" ? ('));
+  assert.ok(roomConsoleSource.includes("Speaking now:"));
+  assert.ok(roomConsoleSource.includes("are speaking now"));
+  assert.ok(speakingPanelSource.includes("PARTY_REACTION_LABELS"));
+  assert.ok(speakingPanelSource.includes("latestReaction"));
+  assert.ok(speakingPanelSource.includes("emojiCounts"));
+  for (const emoji of PARTY_EMOJIS) {
+    assert.ok(PARTY_REACTION_LABELS[emoji].length > 0);
+  }
 });
 
 test("validateGameSettings & normalizeRawRoomSettings accept imposterCount random", () => {

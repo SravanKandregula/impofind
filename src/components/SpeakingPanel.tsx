@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { SecretWordReveal } from "@/components/SecretWordReveal";
 import { GAME_LIMITS } from "@/lib/config";
-import { PARTY_EMOJIS } from "@/lib/reactions";
+import { PARTY_EMOJIS, PARTY_REACTION_LABELS } from "@/lib/reactions";
 import { isWordSetterOutForRound } from "@/lib/roundParticipants";
 import type { PublicRoomState } from "@/types/game";
 
@@ -102,6 +102,19 @@ export function SpeakingPanel({
     turnKey,
   ]);
 
+  useEffect(() => {
+    if (!isLocal || roomState.phase !== "SPEAKING") return;
+    if (!roomState.recentReactions || roomState.recentReactions.length === 0) {
+      return;
+    }
+    const interval = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 2000);
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [isLocal, roomState.phase, roomState.recentReactions]);
+
   const totalOnlineMs =
     roomState.settings.onlineTurnDurationSeconds * 1000 || 45_000;
   const remainingMs =
@@ -139,6 +152,14 @@ export function SpeakingPanel({
   const recentReactions = Array.isArray(roomState.recentReactions)
     ? roomState.recentReactions.filter((r) => nowMs - r.createdAt <= 25_000)
     : [];
+  const latestReaction =
+    recentReactions.length > 0
+      ? recentReactions[recentReactions.length - 1]
+      : null;
+  const emojiCounts = new Map<string, number>();
+  for (const rx of recentReactions) {
+    emojiCounts.set(rx.emoji, (emojiCounts.get(rx.emoji) ?? 0) + 1);
+  }
   const latestTurn = turns.length > 0 ? turns[turns.length - 1] : null;
   const isFreshTypedClue =
     Boolean(latestTurn) &&
@@ -350,38 +371,105 @@ export function SpeakingPanel({
         )}
 
         {onSendReaction ? (
-          <div className="space-y-2.5 border-t border-white/10 pt-3">
-            <div className="flex items-center justify-between gap-2 text-xs text-slate-400">
-              <span className="font-medium text-slate-300">Crowd Reactions</span>
-              <span>Tap to react between clues</span>
-            </div>
-            {recentReactions.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {recentReactions.slice(-6).map((rx) => (
-                  <span
-                    key={rx.id}
-                    className="reaction-pill inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.06] px-2.5 py-1 text-xs text-slate-200"
-                  >
-                    <span className="text-sm leading-none">{rx.emoji}</span>
-                    <span className="max-w-24 truncate text-slate-300">
-                      {rx.displayName}
-                    </span>
+          <div className="space-y-3 border-t border-white/10 pt-3.5">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <div className="flex items-center gap-2">
+                <span className="font-semibold text-white">Crowd Reactions</span>
+                {recentReactions.length > 0 ? (
+                  <span className="rounded-full border border-amber-400/40 bg-amber-400/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-200">
+                    {recentReactions.length} live
                   </span>
-                ))}
+                ) : null}
+              </div>
+              <span className="text-slate-400">Tap to react</span>
+            </div>
+
+            {latestReaction ? (
+              <div className="space-y-2 rounded-xl border border-white/10 bg-black/50 p-2.5">
+                <div
+                  key={latestReaction.id}
+                  className="reaction-pill flex items-center justify-between gap-2 rounded-lg border border-amber-400/35 bg-gradient-to-r from-amber-500/15 via-amber-950/20 to-transparent px-3 py-1.5"
+                >
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="text-lg leading-none">
+                      {latestReaction.emoji}
+                    </span>
+                    <span className="truncate text-xs text-slate-200">
+                      <strong className="font-semibold text-white">
+                        {latestReaction.displayName}
+                      </strong>{" "}
+                      reacted{" "}
+                      <span className="font-medium text-amber-200">
+                        {PARTY_REACTION_LABELS[
+                          latestReaction.emoji as (typeof PARTY_EMOJIS)[number]
+                        ] ?? "vibe"}
+                      </span>
+                    </span>
+                  </div>
+                  <span className="shrink-0 font-mono text-[11px] text-slate-400">
+                    {Math.max(
+                      0,
+                      Math.floor((nowMs - latestReaction.createdAt) / 1000)
+                    ) <= 2
+                      ? "just now"
+                      : `${Math.floor((nowMs - latestReaction.createdAt) / 1000)}s ago`}
+                  </span>
+                </div>
+
+                {recentReactions.length > 1 ? (
+                  <div className="flex flex-wrap items-center gap-1.5 px-0.5">
+                    {recentReactions
+                      .slice(0, -1)
+                      .slice(-5)
+                      .reverse()
+                      .map((rx) => (
+                        <span
+                          key={rx.id}
+                          className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300"
+                        >
+                          <span>{rx.emoji}</span>
+                          <span className="max-w-20 truncate font-medium text-slate-200">
+                            {rx.displayName}
+                          </span>
+                        </span>
+                      ))}
+                  </div>
+                ) : null}
               </div>
             ) : null}
-            <div className="grid grid-cols-4 gap-1.5 sm:flex sm:flex-wrap sm:gap-2">
-              {PARTY_EMOJIS.map((emoji) => (
-                <button
-                  key={emoji}
-                  type="button"
-                  onClick={() => void onSendReaction(emoji)}
-                  aria-label={`React with ${emoji}`}
-                  className="inline-flex min-h-11 items-center justify-center rounded-xl border border-white/15 bg-white/[0.04] px-3 text-lg transition hover:border-amber-400/50 hover:bg-amber-500/15 active:scale-95"
-                >
-                  {emoji}
-                </button>
-              ))}
+
+            <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+              {PARTY_EMOJIS.map((emoji) => {
+                const count = emojiCounts.get(emoji) ?? 0;
+                const isLatestByMe =
+                  latestReaction?.emoji === emoji &&
+                  latestReaction?.playerId === uid;
+                return (
+                  <button
+                    key={emoji}
+                    type="button"
+                    onClick={() => void onSendReaction(emoji)}
+                    aria-label={`React ${PARTY_REACTION_LABELS[emoji]} (${emoji})`}
+                    className={`relative flex min-h-[54px] flex-col items-center justify-center gap-0.5 rounded-xl border px-1.5 py-1.5 transition active:scale-95 ${
+                      isLatestByMe
+                        ? "border-amber-400/70 bg-amber-500/20 text-amber-100"
+                        : count > 0
+                          ? "border-white/25 bg-white/[0.07] text-white hover:border-amber-400/50 hover:bg-amber-500/15"
+                          : "border-white/12 bg-black/45 text-slate-200 hover:border-amber-400/50 hover:bg-amber-500/15"
+                    }`}
+                  >
+                    {count > 0 ? (
+                      <span className="absolute -right-1 -top-1 rounded-full border border-amber-400/60 bg-black px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-amber-300">
+                        {count}
+                      </span>
+                    ) : null}
+                    <span className="text-lg leading-none">{emoji}</span>
+                    <span className="text-[10px] font-medium leading-none text-slate-400">
+                      {PARTY_REACTION_LABELS[emoji]}
+                    </span>
+                  </button>
+                );
+              })}
             </div>
           </div>
         ) : null}
