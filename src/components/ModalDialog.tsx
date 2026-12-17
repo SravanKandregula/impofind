@@ -106,7 +106,7 @@ export function ModalDialog({
           <button
             type="submit"
             aria-label={`Close ${title}`}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-white/20 bg-white/5 text-lg leading-none text-slate-300 hover:bg-white/15 hover:text-white"
+            className="dialog-close-compact inline-flex items-center justify-center rounded-md border border-white/25 bg-white/5 text-base leading-none text-slate-300 hover:bg-white/15 hover:text-white"
           >
             ×
           </button>

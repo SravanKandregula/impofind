@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 
+import { GAME_LIMITS } from "@/lib/config";
 import {
   getAdminDatabase,
   runExistingNodeTransaction,
@@ -181,6 +182,8 @@ export async function POST(
         return {
           ...current,
           phase: "WORD_ASSIGNMENT",
+          roundStartDeadline:
+            now + GAME_LIMITS.ROUND_START_COUNTDOWN_SECONDS * 1000,
           wordSetterId:
             action.action === "select_automatic" ? null : current.wordSetterId,
           wordSetterName:

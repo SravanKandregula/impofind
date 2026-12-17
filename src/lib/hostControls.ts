@@ -322,6 +322,7 @@ export function evaluateHostAction(
       currentTurnIndex: 0,
       currentPlayerId: null,
       turnDeadline: null,
+      roundStartDeadline: null,
       votingDeadline: null,
       resultsDeadline: null,
       wordSetterId: autoSetter?.playerId ?? null,

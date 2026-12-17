@@ -402,6 +402,23 @@ export function RoomConsole({
     }
   }
 
+  async function triggerAutoStartRound(): Promise<void> {
+    try {
+      const { idToken } = await ensureAnonymousSession();
+      await fetch(
+        `/api/rooms/${encodeURIComponent(normalizedCode)}/assign`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${idToken}`,
+          },
+        }
+      );
+    } catch {
+      // Benign concurrent races retry automatically.
+    }
+  }
+
   async function sendTurnAction(
     body: Record<string, unknown>,
     noticeText: string
@@ -665,6 +682,7 @@ export function RoomConsole({
                   busy={busyAction}
                   onWordAction={sendWordAction}
                   onAssignWords={sendAssignWords}
+                  onAutoStartRound={triggerAutoStartRound}
                 />
               ) : roomState.phase === "SPEAKING" ? (
                 <SpeakingPanel

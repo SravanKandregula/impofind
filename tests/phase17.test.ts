@@ -355,3 +355,57 @@ test("RTDB-stripped undefined wordSetterId works for volunteer_setter and random
     assert.notEqual(round2.nextRoom.wordSetterId, round1Setter);
   }
 });
+
+test("evaluateWordAssignment allows non-host auto-start after 3s roundStartDeadline expires", () => {
+  const room = makeManualRoom({
+    manualSetterMode: "volunteer",
+    manualImposterMode: "setter_chooses",
+  });
+  const claimed = evaluateWordSelectionAction(
+    room,
+    "uid-2",
+    { action: "volunteer_setter" },
+    1400
+  );
+  if (!claimed.ok) throw new Error(claimed.error);
+  const submitted = evaluateWordSelectionAction(
+    claimed.nextRoom,
+    "uid-2",
+    {
+      action: "submit_manual_words",
+      mainWord: "SUN",
+      relatedWord: "MOON",
+      imposterIds: ["uid-3"],
+    },
+    1500
+  );
+  if (!submitted.ok || !submitted.storedWordPair) throw new Error("submit failed");
+
+  const countdownRoom: PublicRoomState = {
+    ...submitted.nextRoom,
+    roundStartDeadline: 4500,
+  };
+
+  // Early auto-start before 3s countdown ends is rejected with 409
+  const tooEarly = evaluateWordAssignment(
+    countdownRoom,
+    "uid-4",
+    submitted.storedWordPair,
+    4000
+  );
+  assert.equal(tooEarly.ok, false);
+  if (!tooEarly.ok) assert.equal(tooEarly.status, 409);
+
+  // Any active room member can trigger auto-start once 3s expires
+  const started = evaluateWordAssignment(
+    countdownRoom,
+    "uid-4",
+    submitted.storedWordPair,
+    4500
+  );
+  assert.equal(started.ok, true);
+  if (started.ok) {
+    assert.equal(started.nextRoom.phase, "SPEAKING");
+    assert.equal(started.nextRoom.roundStartDeadline, null);
+  }
+});

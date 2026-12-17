@@ -122,6 +122,7 @@ export interface PublicRoomState {
   currentTurnIndex: number;
   currentPlayerId: string | null;
   turnDeadline: number | null;
+  roundStartDeadline?: number | null;
   votingDeadline: number | null;
   resultsDeadline: number | null;
   wordSetterId: string | null;

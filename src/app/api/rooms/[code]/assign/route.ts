@@ -110,7 +110,23 @@ export async function POST(
         };
         return undefined;
       }
-      if (current.hostPlayerId !== auth.uid) {
+      if (current.roundStartDeadline != null) {
+        const actor = current.players?.[auth.uid];
+        if (!actor || actor.isKicked) {
+          rejection = {
+            status: 403,
+            error: "Only room members can start the speaking phase.",
+          };
+          return undefined;
+        }
+        if (now < current.roundStartDeadline) {
+          rejection = {
+            status: 409,
+            error: "Round starting countdown is still active.",
+          };
+          return undefined;
+        }
+      } else if (current.hostPlayerId !== auth.uid) {
         rejection = {
           status: 403,
           error: "Only the host can start the speaking phase.",

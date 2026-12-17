@@ -135,7 +135,7 @@ test("selectPluralityAccusedIds handles unique top suspects and cutoff ties", ()
   );
 });
 
-test("IMPOSTERS_FOUND awards +1 to crew and 0 to imposter with 7s results timer", () => {
+test("IMPOSTERS_FOUND awards +1 to crew and 0 to imposter with 10s results timer", () => {
   const room = makeVotingRoom(1, 2);
   const assignments = makeAssignments(["uid-2"]);
   const votes: Record<string, PrivateVote> = {
@@ -148,7 +148,7 @@ test("IMPOSTERS_FOUND awards +1 to crew and 0 to imposter with 7s results timer"
 
   const result = calculateVotingRoundResult(room, assignments, votes, 10_000);
   assert.equal(result.outcome, "IMPOSTERS_FOUND");
-  assert.equal(result.resultsDeadline, 17_000);
+  assert.equal(result.resultsDeadline, 20_000);
   assert.equal(result.pointsAwardedByPlayer["uid-2"], 0);
   assert.equal(result.pointsAwardedByPlayer["uid-host"], 1);
   assert.equal(result.pointsAwardedByPlayer["uid-3"], 1);
@@ -218,12 +218,12 @@ test("Draw result awards +1 to everyone and evaluateAdvanceFromResults steps rou
   assert.equal(afterR1.players["uid-host"]?.totalScore, 1);
   assert.equal(afterR1.players["uid-2"]?.totalScore, 1);
 
-  // Early advance rejected before 7s expires
-  const early = evaluateAdvanceFromResults(afterR1, "uid-host", 16_999);
+  // Early advance rejected before 10s expires
+  const early = evaluateAdvanceFromResults(afterR1, "uid-host", 19_999);
   assert.equal(early.ok, false);
 
-  // Advance after 7s from Round 1 -> Round 2 WORD_SELECTION
-  const advR2 = evaluateAdvanceFromResults(afterR1, "uid-host", 17_000);
+  // Advance after 10s from Round 1 -> Round 2 WORD_SELECTION
+  const advR2 = evaluateAdvanceFromResults(afterR1, "uid-host", 20_000);
   assert.equal(advR2.ok, true);
   if (!advR2.ok) return;
   assert.equal(advR2.nextRoom.phase, "WORD_SELECTION");
@@ -235,7 +235,7 @@ test("Draw result awards +1 to everyone and evaluateAdvanceFromResults steps rou
     { ...advR2.nextRoom, phase: "VOTING", currentRound: 2 },
     calculateDrawRoundResult(advR2.nextRoom, makeAssignments(["uid-3"]), "Draw R2", 20_000)
   );
-  const advFinal = evaluateAdvanceFromResults(finalRoom, "uid-host", 27_000);
+  const advFinal = evaluateAdvanceFromResults(finalRoom, "uid-host", 30_000);
   assert.equal(advFinal.ok, true);
   if (!advFinal.ok) return;
   assert.equal(advFinal.nextRoom.phase, "FINAL_LEADERBOARD");

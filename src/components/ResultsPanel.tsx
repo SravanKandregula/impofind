@@ -132,58 +132,63 @@ export function ResultsPanel({
         open={revealPopupOpen}
         onClose={() => setDismissedRoundKey(roundKey)}
         title={`Round ${result.roundNumber} Reveal`}
-        dialogClassName="smoky-imposter-dialog"
-        headerClassName="border-rose-500/30"
+        dialogClassName="imposter-reveal-dialog"
+        headerClassName="border-white/25"
       >
-        <div className="smoky-mist-layer" aria-hidden="true" />
-        <div className="relative space-y-4">
-          {/* 1. Red Smoky Imposter Name Reveal */}
-          <div className="rounded-2xl border border-rose-500/45 bg-gradient-to-b from-rose-950/75 via-rose-950/45 to-black/75 p-5 text-center shadow-lg">
-            <div className="inline-flex items-center gap-2 rounded-full border border-rose-400/40 bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-200">
-              <span>{badge.label}</span>
+        <div className="space-y-4">
+          {/* 1. Red-Accented Imposter Name Reveal */}
+          <div className="rounded-xl border border-white/25 bg-gradient-to-b from-rose-950/60 via-rose-950/25 to-black/80 p-5 text-center">
+            <div className="inline-flex items-center rounded-full border border-rose-400/50 bg-rose-500/20 px-3 py-1 text-xs font-semibold text-rose-200">
+              {badge.label}
             </div>
-            <div className="mt-3 text-xs font-medium tracking-wide text-rose-300/90">
+            <div className="mt-3 text-xs font-medium tracking-wide text-rose-300">
               {revealedImposterNames.length === 1
                 ? "The Imposter Was"
                 : "The Imposters Were"}
             </div>
-            <div className="mt-1.5 text-3xl font-extrabold tracking-tight text-white drop-shadow">
+            <div className="mt-1 text-3xl font-extrabold tracking-tight text-white">
               {revealedImposterNames.join(", ") || "Unknown"}
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
-              <span className="rounded-lg border border-white/15 bg-black/45 px-2.5 py-1 text-slate-200">
-                Crew: <strong className="font-mono text-white">{result.mainWord}</strong>
-              </span>
-              <span className="rounded-lg border border-rose-500/35 bg-rose-950/45 px-2.5 py-1 text-rose-200">
-                Imposter: <strong className="font-mono text-rose-200">{result.imposterWord}</strong>
-              </span>
+            <div className="mt-3.5 grid grid-cols-2 gap-2 text-xs">
+              <div className="rounded-lg border border-white/20 bg-black/60 px-3 py-2">
+                <span className="block text-slate-400">Crew Word</span>
+                <span className="mt-0.5 block font-mono font-bold text-white">
+                  {result.mainWord}
+                </span>
+              </div>
+              <div className="rounded-lg border border-rose-400/40 bg-rose-950/40 px-3 py-2">
+                <span className="block text-rose-300">Imposter Word</span>
+                <span className="mt-0.5 block font-mono font-bold text-rose-200">
+                  {result.imposterWord}
+                </span>
+              </div>
             </div>
             {result.drawReason ? (
-              <p className="mt-2.5 text-xs text-amber-200">
+              <p className="mt-3 text-xs text-amber-200">
                 {result.drawReason} Everyone receives +1 point.
               </p>
             ) : null}
           </div>
 
           {/* 2. Points You Gained This Round */}
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-black/60 px-4 py-3">
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-white/25 bg-white/[0.03] px-4 py-3">
             <div>
-              <div className="text-xs font-medium text-slate-400">
+              <div className="text-xs font-semibold text-slate-300">
                 Points You Gained This Round
               </div>
-              <div className="mt-0.5 text-xs text-slate-300">
+              <div className="mt-0.5 text-xs text-slate-400">
                 {youSatOutSetter
                   ? "Word Setter (sat out this round)"
                   : youPlayedRound
-                    ? `Your Room Total: ${yourTotalScore} pt${yourTotalScore === 1 ? "" : "s"}`
+                    ? `Room Total: ${yourTotalScore} pt${yourTotalScore === 1 ? "" : "s"}`
                     : "Sitting out this round"}
               </div>
             </div>
             <div
               className={`rounded-xl border px-3.5 py-2 font-mono text-lg font-extrabold ${
                 yourRoundPoints > 0
-                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-300"
-                  : "border-white/15 bg-white/5 text-slate-300"
+                  ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-300"
+                  : "border-white/25 bg-white/5 text-slate-200"
               }`}
             >
               +{yourRoundPoints} pt
@@ -191,16 +196,29 @@ export function ResultsPanel({
           </div>
 
           {/* 3. Bar Graph of Total Room Points */}
-          <div className="space-y-3 rounded-xl border border-white/15 bg-black/60 p-4">
-            <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold text-slate-200">
+          <div className="space-y-3 rounded-xl border border-white/25 bg-white/[0.03] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-white">
                 Total Room Points
               </span>
-              <span className="text-slate-400">Scoreboard Graph</span>
+              <div className="flex items-center gap-2.5 text-xs text-slate-400">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-amber-400" />
+                  You
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-rose-400" />
+                  Imposter
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                  Crew
+                </span>
+              </div>
             </div>
 
             <div className="overflow-x-auto pb-1">
-              <div className="flex min-w-max items-end justify-around gap-3 border-b border-white/20 px-2 pt-4 pb-1">
+              <div className="flex min-w-max items-end justify-around gap-3 border-b border-white/35 px-2 pt-3 pb-1">
                 {roomScorePlayers.map((p) => {
                   const pct =
                     p.totalScore === 0
@@ -209,10 +227,10 @@ export function ResultsPanel({
                   const isYou = uid !== "" && p.playerId === uid;
                   const isImp = revealedImposterSet.has(p.playerId);
                   const barTone = isYou
-                    ? "bg-gradient-to-t from-amber-600 to-amber-300 border border-amber-300/60"
+                    ? "bg-gradient-to-t from-amber-600 to-amber-300 border border-amber-200/80"
                     : isImp
-                      ? "bg-gradient-to-t from-rose-700 to-rose-400 border border-rose-300/50"
-                      : "bg-gradient-to-t from-emerald-700 to-emerald-400 border border-emerald-300/40";
+                      ? "bg-gradient-to-t from-rose-700 to-rose-400 border border-rose-300/70"
+                      : "bg-gradient-to-t from-emerald-700 to-emerald-400 border border-emerald-300/60";
 
                   return (
                     <div
@@ -222,7 +240,7 @@ export function ResultsPanel({
                       <span className="font-mono text-xs font-bold text-white">
                         {p.totalScore}
                       </span>
-                      <div className="flex h-28 w-7 items-end rounded-t-md bg-white/[0.04] p-0.5">
+                      <div className="flex h-28 w-7 items-end rounded-t-md bg-white/[0.05] p-0.5">
                         <div
                           className={`w-full rounded-t transition-all duration-500 ${barTone}`}
                           style={{ height: `${pct}%` }}
@@ -247,23 +265,15 @@ export function ResultsPanel({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1 text-xs">
+          <div className="flex items-center justify-between border-t border-white/20 pt-3 text-xs">
             <span className="text-slate-300">
               {isFinalRound
                 ? "Opening Final Leaderboard"
-                : `Next Round (${roomState.currentRound + 1})`}
-              :{" "}
-              <strong className="font-mono text-amber-300">
-                {remainingMs === 0 ? "Advancing..." : `${remainingSec}s`}
-              </strong>
+                : `Starting Round ${roomState.currentRound + 1}`}
             </span>
-            <button
-              type="button"
-              onClick={() => setDismissedRoundKey(roundKey)}
-              className="wire-btn px-3 py-1.5 text-xs"
-            >
-              View Full Breakdown
-            </button>
+            <span className="font-mono font-bold text-amber-300">
+              {remainingMs === 0 ? "Advancing..." : `${remainingSec}s`}
+            </span>
           </div>
         </div>
       </ModalDialog>

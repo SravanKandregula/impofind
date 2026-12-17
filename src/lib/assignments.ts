@@ -81,7 +81,23 @@ export function evaluateWordAssignment(
     };
   }
 
-  if (room.hostPlayerId !== actorUid) {
+  if (room.roundStartDeadline != null) {
+    const actor = room.players?.[actorUid];
+    if (!actor || actor.isKicked) {
+      return {
+        ok: false,
+        status: 403,
+        error: "Only room members can start the round.",
+      };
+    }
+    if (now < room.roundStartDeadline) {
+      return {
+        ok: false,
+        status: 409,
+        error: "Round starting countdown is still active.",
+      };
+    }
+  } else if (room.hostPlayerId !== actorUid) {
     return {
       ok: false,
       status: 403,
@@ -183,6 +199,7 @@ export function evaluateWordAssignment(
       currentTurnIndex: 0,
       currentPlayerId: firstSpeaker,
       turnDeadline,
+      roundStartDeadline: null,
       votingDeadline: null,
       resultsDeadline: null,
       turns: [],

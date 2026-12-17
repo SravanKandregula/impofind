@@ -1,8 +1,9 @@
 "use client";
 
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import { ModalDialog } from "@/components/ModalDialog";
+import { triggerCountdownAlert } from "@/lib/alerts";
 import { GAME_LIMITS } from "@/lib/config";
 import type { PublicRoomState } from "@/types/game";
 
@@ -16,6 +17,7 @@ interface WordSelectionPanelProps {
     noticeText: string
   ) => Promise<boolean>;
   onAssignWords: () => Promise<void>;
+  onAutoStartRound?: () => Promise<void>;
 }
 
 export function WordSelectionPanel({
@@ -25,12 +27,17 @@ export function WordSelectionPanel({
   busy,
   onWordAction,
   onAssignWords,
+  onAutoStartRound,
 }: WordSelectionPanelProps) {
   const [mainWord, setMainWord] = useState("");
   const [relatedWord, setRelatedWord] = useState("");
   const [selectedSetterId, setSelectedSetterId] = useState("");
   const [selectedImposterIds, setSelectedImposterIds] = useState<string[]>([]);
   const [dismissedVolunteerKey, setDismissedVolunteerKey] = useState("");
+  const [dismissedCountdownKey, setDismissedCountdownKey] = useState("");
+  const [countdownNowMs, setCountdownNowMs] = useState<number>(() => Date.now());
+  const autoStartPingRef = useRef<string>("");
+  const lastAlertStepRef = useRef<string>("");
 
   const selectionKey = `${roomState.currentGameNumber}_${roomState.currentRound}`;
   const roundKey = `${selectionKey}_${roomState.wordSetterId ?? ""}`;
@@ -38,6 +45,67 @@ export function WordSelectionPanel({
     setSelectedSetterId("");
     setSelectedImposterIds([]);
   }, [roundKey]);
+
+  const roundStartDeadline = roomState.roundStartDeadline ?? null;
+  const isActiveMember =
+    Boolean(roomState.players?.[uid]) && !roomState.players?.[uid]?.isKicked;
+
+  useEffect(() => {
+    if (roomState.phase !== "WORD_ASSIGNMENT" || roundStartDeadline == null) {
+      return;
+    }
+
+    setCountdownNowMs(Date.now());
+    const interval = window.setInterval(() => {
+      const currentNow = Date.now();
+      setCountdownNowMs(currentNow);
+
+      const remMs = Math.max(0, roundStartDeadline - currentNow);
+      if (remMs > 0) {
+        const step = Math.min(
+          GAME_LIMITS.ROUND_START_COUNTDOWN_SECONDS,
+          Math.max(1, Math.ceil(remMs / 1000))
+        );
+        const alertKey = `${selectionKey}:${step}`;
+        if (lastAlertStepRef.current !== alertKey) {
+          lastAlertStepRef.current = alertKey;
+          triggerCountdownAlert(step);
+        }
+      } else if (isActiveMember) {
+        const slot = Math.floor(currentNow / 1200);
+        const pingKey = `${selectionKey}:${slot}`;
+        if (autoStartPingRef.current !== pingKey) {
+          autoStartPingRef.current = pingKey;
+          void (onAutoStartRound ? onAutoStartRound() : onAssignWords());
+        }
+      }
+    }, 100);
+
+    // Trigger immediate alert on initial step 3 when entering countdown
+    const initialRemMs = Math.max(0, roundStartDeadline - Date.now());
+    if (initialRemMs > 0) {
+      const initialStep = Math.min(
+        GAME_LIMITS.ROUND_START_COUNTDOWN_SECONDS,
+        Math.max(1, Math.ceil(initialRemMs / 1000))
+      );
+      const alertKey = `${selectionKey}:${initialStep}`;
+      if (lastAlertStepRef.current !== alertKey) {
+        lastAlertStepRef.current = alertKey;
+        triggerCountdownAlert(initialStep);
+      }
+    }
+
+    return () => {
+      window.clearInterval(interval);
+    };
+  }, [
+    isActiveMember,
+    onAssignWords,
+    onAutoStartRound,
+    roomState.phase,
+    roundStartDeadline,
+    selectionKey,
+  ]);
 
   const isManual = roomState.settings.wordSelectionMode === "manual";
   const manualSetterMode = roomState.settings.manualSetterMode ?? "volunteer";
@@ -47,6 +115,19 @@ export function WordSelectionPanel({
   const isSetter = Boolean(roomState.wordSetterId) && roomState.wordSetterId === uid;
 
   if (roomState.phase === "WORD_ASSIGNMENT") {
+    const hasAutoCountdown = roundStartDeadline != null;
+    const remCountdownMs = hasAutoCountdown
+      ? Math.max(0, roundStartDeadline - countdownNowMs)
+      : 0;
+    const countdownStep = hasAutoCountdown
+      ? Math.min(
+          GAME_LIMITS.ROUND_START_COUNTDOWN_SECONDS,
+          Math.max(1, Math.ceil(remCountdownMs / 1000))
+        )
+      : 0;
+    const countdownPopupOpen =
+      hasAutoCountdown && dismissedCountdownKey !== selectionKey;
+
     return (
       <div className="surface-card space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -55,7 +136,11 @@ export function WordSelectionPanel({
             {roomState.settings.speakingRounds}
           </h1>
           <span className="rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-semibold text-emerald-300">
-            Locked In
+            {hasAutoCountdown
+              ? remCountdownMs === 0
+                ? "Starting..."
+                : `Starting in ${countdownStep}s`
+              : "Locked In"}
           </span>
         </div>
         {isSetter && setterChoosesImposters ? (
@@ -72,13 +157,17 @@ export function WordSelectionPanel({
           </div>
         ) : null}
         <p className="text-sm text-slate-400">
-          {isHost
-            ? setterChoosesImposters
-              ? "Send secret words to playing players (word setter sits out this round) and start speaking."
-              : "Assign secret words randomly and begin the speaking round."
-            : "Waiting for the host to deal secret words..."}
+          {hasAutoCountdown
+            ? remCountdownMs === 0
+              ? "Dealing secret words and launching round..."
+              : `Auto-starting round in ${countdownStep}...`
+            : isHost
+              ? setterChoosesImposters
+                ? "Send secret words to playing players (word setter sits out this round) and start speaking."
+                : "Assign secret words randomly and begin the speaking round."
+              : "Waiting for the host to deal secret words..."}
         </p>
-        {isHost ? (
+        {!hasAutoCountdown && isHost ? (
           <button
             type="button"
             disabled={busy}
@@ -88,6 +177,28 @@ export function WordSelectionPanel({
             {busy ? "Starting Round..." : "Deal Secret Words & Start Round"}
           </button>
         ) : null}
+
+        <ModalDialog
+          open={countdownPopupOpen}
+          onClose={() => setDismissedCountdownKey(selectionKey)}
+          title={`Round ${roomState.currentRound} Starting!`}
+          dialogClassName="countdown-warn-dialog"
+          headerClassName="border-white/25"
+        >
+          <div className="space-y-4 py-2 text-center">
+            <div className="text-xs font-semibold text-amber-300">
+              ⚠️ Words Locked — Get Ready!
+            </div>
+            <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full border-2 border-white bg-amber-500/15 font-mono text-5xl font-extrabold text-amber-300">
+              {remCountdownMs === 0 ? "GO" : countdownStep}
+            </div>
+            <p className="text-xs text-slate-300">
+              {isSetter && setterChoosesImposters
+                ? "🤫 Shuuuuuuuu... don't reveal the imposter!"
+                : "Game starts automatically — no host tap needed."}
+            </p>
+          </div>
+        </ModalDialog>
       </div>
     );
   }

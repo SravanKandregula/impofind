@@ -80,7 +80,11 @@ function makeFinalLeaderboardRoom(): PublicRoomState {
     room,
     calculateDrawRoundResult(room, null, "Test draw", 5000)
   );
-  const final = evaluateAdvanceFromResults(withResult, "uid-host", 12_000);
+  const final = evaluateAdvanceFromResults(
+    withResult,
+    "uid-host",
+    withResult.resultsDeadline!
+  );
   if (!final.ok) throw new Error(final.error);
   return final.nextRoom;
 }
