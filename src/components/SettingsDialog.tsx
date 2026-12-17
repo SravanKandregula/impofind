@@ -40,8 +40,10 @@ export function SettingsDialog({
     }
   }, [open, settings]);
 
-  // Sync draft when dialog opens with updated room settings.
-  const current = editable ? draft : settings;
+  const current: RoomSettings = {
+    ...(editable ? draft : settings),
+    speakingCycles: (editable ? draft : settings).speakingCycles ?? 1,
+  };
 
   return (
     <ModalDialog
@@ -120,6 +122,27 @@ export function SettingsDialog({
           </div>
 
           <div className="space-y-1.5">
+            <label htmlFor="modal-cycles" className="block text-xs font-medium text-slate-300">
+              Word Cycles / Round (1–{GAME_LIMITS.MAX_SPEAKING_CYCLES})
+            </label>
+            <input
+              id="modal-cycles"
+              type="number"
+              disabled={!editable || busy}
+              min={GAME_LIMITS.MIN_SPEAKING_CYCLES}
+              max={GAME_LIMITS.MAX_SPEAKING_CYCLES}
+              value={current.speakingCycles ?? 1}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  speakingCycles: Number(e.target.value),
+                })
+              }
+              className="w-full px-3 py-2 text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
             <label htmlFor="modal-vote-sec" className="block text-xs font-medium text-slate-300">
               Voting Timer (sec)
             </label>
@@ -139,27 +162,27 @@ export function SettingsDialog({
               className="w-full px-3 py-2 text-sm"
             />
           </div>
-        </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="modal-word-mode" className="block text-xs font-medium text-slate-300">
-            Word Selection
-          </label>
-          <select
-            id="modal-word-mode"
-            disabled={!editable || busy}
-            value={current.wordSelectionMode}
-            onChange={(e) =>
-              setDraft({
-                ...draft,
-                wordSelectionMode: e.target.value as WordSelectionMode,
-              })
-            }
-            className="w-full px-3 py-2 text-sm"
-          >
-            <option value="automatic">Automatic (Curated Bank)</option>
-            <option value="manual">Manual (Player Setter)</option>
-          </select>
+          <div className="space-y-1.5">
+            <label htmlFor="modal-word-mode" className="block text-xs font-medium text-slate-300">
+              Word Selection
+            </label>
+            <select
+              id="modal-word-mode"
+              disabled={!editable || busy}
+              value={current.wordSelectionMode}
+              onChange={(e) =>
+                setDraft({
+                  ...draft,
+                  wordSelectionMode: e.target.value as WordSelectionMode,
+                })
+              }
+              className="w-full px-3 py-2 text-sm"
+            >
+              <option value="automatic">Automatic (Curated Bank)</option>
+              <option value="manual">Manual (Player Setter)</option>
+            </select>
+          </div>
         </div>
 
         {!editable ? (
@@ -174,6 +197,7 @@ export function SettingsDialog({
               void Promise.resolve(
                 onSave({
                   ...draft,
+                  speakingCycles: draft.speakingCycles ?? 1,
                   onlineTurnDurationSeconds:
                     GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
                 })

@@ -26,6 +26,7 @@ export interface RoomSettings {
   gameMode: GameMode;
   imposterCount: ImposterCount;
   speakingRounds: number;
+  speakingCycles?: number;
   wordSelectionMode: WordSelectionMode;
   votingDurationSeconds: number;
   onlineTurnDurationSeconds: number;

@@ -18,6 +18,7 @@ interface RawTurnBody {
   action?: unknown;
   word?: unknown;
   expectedRound?: unknown;
+  expectedCycle?: unknown;
   expectedTurnIndex?: unknown;
 }
 
@@ -25,6 +26,10 @@ function parseTurnBody(body: RawTurnBody): TurnActionPayload | null {
   const expectedRound =
     typeof body.expectedRound === "number" && Number.isInteger(body.expectedRound)
       ? body.expectedRound
+      : undefined;
+  const expectedCycle =
+    typeof body.expectedCycle === "number" && Number.isInteger(body.expectedCycle)
+      ? body.expectedCycle
       : undefined;
   const expectedTurnIndex =
     typeof body.expectedTurnIndex === "number" &&
@@ -36,6 +41,7 @@ function parseTurnBody(body: RawTurnBody): TurnActionPayload | null {
     return {
       action: "spoken",
       expectedRound,
+      expectedCycle,
       expectedTurnIndex,
     };
   }
@@ -43,6 +49,7 @@ function parseTurnBody(body: RawTurnBody): TurnActionPayload | null {
     return {
       action: "timeout",
       expectedRound,
+      expectedCycle,
       expectedTurnIndex,
     };
   }
@@ -54,6 +61,7 @@ function parseTurnBody(body: RawTurnBody): TurnActionPayload | null {
       action: "typed",
       word: body.word,
       expectedRound,
+      expectedCycle,
       expectedTurnIndex,
     };
   }

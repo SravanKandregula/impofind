@@ -56,6 +56,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         ? rawSettings.imposterCount
         : 1,
     speakingRounds: Number(rawSettings.speakingRounds),
+    speakingCycles:
+      rawSettings.speakingCycles !== undefined
+        ? Number(rawSettings.speakingCycles)
+        : 1,
     wordSelectionMode:
       rawSettings.wordSelectionMode === "manual" ? "manual" : "automatic",
     votingDurationSeconds: Number(rawSettings.votingDurationSeconds),

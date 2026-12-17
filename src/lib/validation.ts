@@ -66,6 +66,18 @@ export function validateGameSettings(
       error: `Speaking rounds must be between ${GAME_LIMITS.MIN_SPEAKING_ROUNDS} and ${GAME_LIMITS.MAX_SPEAKING_ROUNDS}.`,
     };
   }
+
+  const speakingCycles = settings.speakingCycles ?? 1;
+  if (
+    !Number.isInteger(speakingCycles) ||
+    speakingCycles < GAME_LIMITS.MIN_SPEAKING_CYCLES ||
+    speakingCycles > GAME_LIMITS.MAX_SPEAKING_CYCLES
+  ) {
+    return {
+      ok: false,
+      error: `Word cycles per round must be between ${GAME_LIMITS.MIN_SPEAKING_CYCLES} and ${GAME_LIMITS.MAX_SPEAKING_CYCLES}.`,
+    };
+  }
   if (
     settings.wordSelectionMode !== "automatic" &&
     settings.wordSelectionMode !== "manual"
@@ -104,7 +116,7 @@ export function validateGameSettings(
     }
   }
 
-  return { ok: true, value: settings };
+  return { ok: true, value: { ...settings, speakingCycles } };
 }
 
 export function validateSingleTypedWord(raw: string): ValidationResult<string> {

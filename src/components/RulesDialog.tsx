@@ -26,7 +26,9 @@ export function RulesDialog({ open, onClose }: RulesDialogProps) {
             <p className="mt-1 text-xs leading-relaxed text-slate-400">
               In <span className="text-white">Local</span> mode, say one clue aloud
               with no timer. In <span className="text-white">Online</span> mode,
-              type one related word or confirm spoken within 45 seconds.
+              type one related word or confirm spoken within 45 seconds. Play
+              1–5 clue cycles around the circle per round (configurable in
+              Settings).
             </p>
           </li>
           <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3">

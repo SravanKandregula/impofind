@@ -444,6 +444,7 @@ export function RoomConsole({
 
   async function triggerTurnTimeout(
     expectedRound: number,
+    expectedCycle: number,
     expectedTurnIndex: number
   ): Promise<void> {
     try {
@@ -457,6 +458,7 @@ export function RoomConsole({
         body: JSON.stringify({
           action: "timeout",
           expectedRound,
+          expectedCycle,
           expectedTurnIndex,
         }),
       });
@@ -709,7 +711,9 @@ export function RoomConsole({
                       · {roomState.settings.imposterCount} Imposter
                       {roomState.settings.imposterCount === 1 ? "" : "s"} ·{" "}
                       {roomState.settings.speakingRounds} Round
-                      {roomState.settings.speakingRounds === 1 ? "" : "s"}
+                      {roomState.settings.speakingRounds === 1 ? "" : "s"} ·{" "}
+                      {roomState.settings.speakingCycles ?? 1} Cycle
+                      {(roomState.settings.speakingCycles ?? 1) === 1 ? "" : "s"}
                     </div>
                   </div>
 

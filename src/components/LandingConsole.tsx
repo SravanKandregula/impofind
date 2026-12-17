@@ -141,12 +141,15 @@ export function LandingConsole({ firebaseReady }: LandingConsoleProps) {
     }
   }
 
+  const speakingCycles = settings.speakingCycles ?? 1;
   const modeSummary = `${
     settings.gameMode === "local" ? "Local" : "Online 45s"
   } · ${settings.imposterCount} Imposter${
     settings.imposterCount === 1 ? "" : "s"
   } · ${settings.speakingRounds} Round${
     settings.speakingRounds === 1 ? "" : "s"
+  } · ${speakingCycles} Cycle${
+    speakingCycles === 1 ? "" : "s"
   } · ${settings.wordSelectionMode === "automatic" ? "Auto" : "Manual"} Words`;
 
   return (

@@ -5,17 +5,20 @@ export type TurnActionPayload =
   | {
       action: "spoken";
       expectedRound?: number;
+      expectedCycle?: number;
       expectedTurnIndex?: number;
     }
   | {
       action: "typed";
       word: string;
       expectedRound?: number;
+      expectedCycle?: number;
       expectedTurnIndex?: number;
     }
   | {
       action: "timeout";
       expectedRound?: number;
+      expectedCycle?: number;
       expectedTurnIndex?: number;
     };
 
@@ -39,9 +42,10 @@ export function advanceSpeakingState(
   const activeId = room.currentPlayerId ?? "";
   const activePlayer = room.players?.[activeId];
 
+  const activeCycle = Math.max(1, room.currentSpeakingCycle || 1);
   const completedTurn: TurnEntry = {
-    turnId: `g${room.currentGameNumber}_r${room.currentRound}_i${room.currentTurnIndex}`,
-    speakingCycle: room.currentRound,
+    turnId: `g${room.currentGameNumber}_r${room.currentRound}_c${activeCycle}_i${room.currentTurnIndex}`,
+    speakingCycle: activeCycle,
     turnIndex: room.currentTurnIndex,
     playerId: activeId,
     displayName: activePlayer?.displayName ?? "Player",
@@ -60,6 +64,22 @@ export function advanceSpeakingState(
       turns: nextTurns,
       currentTurnIndex: nextIndex,
       currentPlayerId: order[nextIndex] ?? null,
+      turnDeadline:
+        room.settings.gameMode === "online"
+          ? now + room.settings.onlineTurnDurationSeconds * 1000
+          : null,
+    };
+  }
+
+  const totalCycles = Math.max(1, room.settings.speakingCycles ?? 1);
+  if (activeCycle < totalCycles) {
+    return {
+      ...room,
+      phase: "SPEAKING",
+      turns: nextTurns,
+      currentSpeakingCycle: activeCycle + 1,
+      currentTurnIndex: 0,
+      currentPlayerId: order[0] ?? null,
       turnDeadline:
         room.settings.gameMode === "online"
           ? now + room.settings.onlineTurnDurationSeconds * 1000
@@ -119,6 +139,17 @@ export function evaluateTurnAction(
       ok: false,
       status: 409,
       error: "Stale turn request (round already advanced).",
+    };
+  }
+
+  if (
+    typeof payload.expectedCycle === "number" &&
+    payload.expectedCycle !== (room.currentSpeakingCycle || 1)
+  ) {
+    return {
+      ok: false,
+      status: 409,
+      error: "Stale turn request (word cycle already advanced).",
     };
   }
 

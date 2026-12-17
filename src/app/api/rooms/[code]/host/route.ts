@@ -66,6 +66,8 @@ function parseHostPayload(body: RawHostBody): HostActionPayload | null {
             ? s.imposterCount
             : 1,
         speakingRounds: Number(s.speakingRounds),
+        speakingCycles:
+          s.speakingCycles !== undefined ? Number(s.speakingCycles) : 1,
         wordSelectionMode:
           s.wordSelectionMode === "manual" ? "manual" : "automatic",
         votingDurationSeconds: Number(s.votingDurationSeconds),

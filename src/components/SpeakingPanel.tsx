@@ -17,6 +17,7 @@ interface SpeakingPanelProps {
   ) => Promise<boolean>;
   onTurnTimeout: (
     expectedRound: number,
+    expectedCycle: number,
     expectedTurnIndex: number
   ) => Promise<void>;
 }
@@ -33,8 +34,10 @@ export function SpeakingPanel({
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   const timeoutPingedRef = useRef<string>("");
 
+  const currentCycle = Math.max(1, roomState.currentSpeakingCycle || 1);
+  const totalCycles = Math.max(1, roomState.settings.speakingCycles ?? 1);
   const roundKey = `${roomState.currentGameNumber}_${roomState.currentRound}`;
-  const turnKey = `${roundKey}_i${roomState.currentTurnIndex}`;
+  const turnKey = `${roundKey}_c${currentCycle}_i${roomState.currentTurnIndex}`;
   const isParticipating = Boolean(roomState.players?.[uid]?.isActiveInGame);
   const currentSpeaker = roomState.currentPlayerId
     ? roomState.players?.[roomState.currentPlayerId]
@@ -68,7 +71,11 @@ export function SpeakingPanel({
         const pingId = `${turnKey}:${slot}`;
         if (timeoutPingedRef.current !== pingId) {
           timeoutPingedRef.current = pingId;
-          void onTurnTimeout(roomState.currentRound, roomState.currentTurnIndex);
+          void onTurnTimeout(
+            roomState.currentRound,
+            currentCycle,
+            roomState.currentTurnIndex
+          );
         }
       }
     }, 200);
@@ -77,6 +84,7 @@ export function SpeakingPanel({
       window.clearInterval(interval);
     };
   }, [
+    currentCycle,
     isLocal,
     isParticipating,
     onTurnTimeout,
@@ -108,6 +116,7 @@ export function SpeakingPanel({
         action: "typed",
         word: typedWord,
         expectedRound: roomState.currentRound,
+        expectedCycle: currentCycle,
         expectedTurnIndex: roomState.currentTurnIndex,
       },
       "Clue submitted."
@@ -132,6 +141,7 @@ export function SpeakingPanel({
           <div>
             <div className="text-xs text-slate-400">
               Round {roomState.currentRound} of {roomState.settings.speakingRounds}
+              {totalCycles > 1 ? ` · Cycle ${currentCycle} of ${totalCycles}` : ""}
             </div>
             <h2 className="text-lg font-bold text-white">
               {isMyTurn
@@ -179,6 +189,7 @@ export function SpeakingPanel({
                     {
                       action: "spoken",
                       expectedRound: roomState.currentRound,
+                      expectedCycle: currentCycle,
                       expectedTurnIndex: roomState.currentTurnIndex,
                     },
                     "Turn completed."
@@ -228,6 +239,7 @@ export function SpeakingPanel({
                     {
                       action: "spoken",
                       expectedRound: roomState.currentRound,
+                      expectedCycle: currentCycle,
                       expectedTurnIndex: roomState.currentTurnIndex,
                     },
                     "Spoken turn completed."
@@ -251,8 +263,15 @@ export function SpeakingPanel({
       </div>
 
       <div className="surface-card space-y-3 p-5">
-        <div className="text-xs font-semibold tracking-wide text-slate-400 uppercase">
-          Speaking Order &amp; Clues
+        <div className="flex items-center justify-between gap-2">
+          <div className="text-xs font-semibold tracking-wide text-slate-400">
+            Speaking Order &amp; Clues
+          </div>
+          {totalCycles > 1 ? (
+            <span className="rounded-full bg-white/10 px-2.5 py-0.5 font-mono text-xs text-amber-300">
+              Cycle {currentCycle}/{totalCycles}
+            </span>
+          ) : null}
         </div>
         <ol className="divide-y divide-white/10 text-sm">
           {order.map((speakerId, idx) => {
@@ -260,7 +279,10 @@ export function SpeakingPanel({
             const isCurrent =
               idx === roomState.currentTurnIndex &&
               roomState.currentPlayerId === speakerId;
-            const turnEntry = turns.find((t) => t.turnIndex === idx);
+            const turnEntry = turns.find(
+              (t) =>
+                (t.speakingCycle || 1) === currentCycle && t.turnIndex === idx
+            );
 
             let badgeText = "Waiting";
             let badgeClass = "text-slate-400";
@@ -295,6 +317,58 @@ export function SpeakingPanel({
           })}
         </ol>
       </div>
+
+      {currentCycle > 1 && turns.some((t) => (t.speakingCycle || 1) < currentCycle) ? (
+        <div className="surface-card space-y-3 p-5">
+          <div className="text-xs font-semibold tracking-wide text-slate-400">
+            Previous Cycle Clues
+          </div>
+          <div className="space-y-3">
+            {Array.from({ length: currentCycle - 1 }, (_, i) => i + 1).map(
+              (cycleNum) => {
+                const cycleTurns = turns.filter(
+                  (t) => (t.speakingCycle || 1) === cycleNum
+                );
+                if (cycleTurns.length === 0) return null;
+                return (
+                  <div key={cycleNum} className="space-y-1.5">
+                    <div className="text-xs font-medium text-slate-300">
+                      Cycle {cycleNum}
+                    </div>
+                    <ul className="divide-y divide-white/10 text-xs">
+                      {cycleTurns.map((entry) => (
+                        <li
+                          key={entry.turnId}
+                          className="flex items-center justify-between gap-2 py-1.5"
+                        >
+                          <span className="text-slate-200">
+                            {entry.displayName}
+                          </span>
+                          <span
+                            className={
+                              entry.submissionType === "typed"
+                                ? "font-semibold text-amber-300"
+                                : entry.submissionType === "timeout"
+                                  ? "text-rose-400"
+                                  : "text-slate-400"
+                            }
+                          >
+                            {entry.submissionType === "typed"
+                              ? `"${entry.submittedWord ?? ""}"`
+                              : entry.submissionType === "timeout"
+                                ? "Timed Out"
+                                : "Spoken"}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              }
+            )}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

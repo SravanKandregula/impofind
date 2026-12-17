@@ -31,6 +31,9 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
   const [speakingRounds, setSpeakingRounds] = useState<number>(
     DEFAULT_ROOM_SETTINGS.speakingRounds
   );
+  const [speakingCycles, setSpeakingCycles] = useState<number>(
+    DEFAULT_ROOM_SETTINGS.speakingCycles ?? 1
+  );
   const [wordSelectionMode, setWordSelectionMode] = useState<WordSelectionMode>(
     DEFAULT_ROOM_SETTINGS.wordSelectionMode
   );
@@ -55,6 +58,7 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
       gameMode,
       imposterCount,
       speakingRounds,
+      speakingCycles,
       wordSelectionMode,
       votingDurationSeconds,
       onlineTurnDurationSeconds: GAME_LIMITS.ONLINE_SPEAKING_DURATION_SECONDS,
@@ -180,6 +184,23 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
         </div>
 
         <div className="space-y-1.5">
+          <label htmlFor="speaking-cycles" className="block text-xs font-medium text-slate-300">
+            Word Cycles / Round
+          </label>
+          <input
+            id="speaking-cycles"
+            type="number"
+            min={GAME_LIMITS.MIN_SPEAKING_CYCLES}
+            max={GAME_LIMITS.MAX_SPEAKING_CYCLES}
+            value={speakingCycles}
+            onChange={(e) => setSpeakingCycles(Number(e.target.value))}
+            disabled={submitting}
+            className="w-full px-3 py-2 text-sm"
+            required
+          />
+        </div>
+
+        <div className="space-y-1.5">
           <label htmlFor="voting-duration" className="block text-xs font-medium text-slate-300">
             Voting Timer (sec)
           </label>
@@ -195,24 +216,24 @@ export function CreateRoomForm({ firebaseReady }: CreateRoomFormProps) {
             required
           />
         </div>
-      </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="word-selection" className="block text-xs font-medium text-slate-300">
-          Word Selection
-        </label>
-        <select
-          id="word-selection"
-          value={wordSelectionMode}
-          onChange={(e) =>
-            setWordSelectionMode(e.target.value as WordSelectionMode)
-          }
-          disabled={submitting}
-          className="w-full px-3 py-2 text-sm"
-        >
-          <option value="automatic">Automatic (Curated Bank)</option>
-          <option value="manual">Manual (Player Setter)</option>
-        </select>
+        <div className="space-y-1.5">
+          <label htmlFor="word-selection" className="block text-xs font-medium text-slate-300">
+            Word Selection
+          </label>
+          <select
+            id="word-selection"
+            value={wordSelectionMode}
+            onChange={(e) =>
+              setWordSelectionMode(e.target.value as WordSelectionMode)
+            }
+            disabled={submitting}
+            className="w-full px-3 py-2 text-sm"
+          >
+            <option value="automatic">Automatic (Curated Bank)</option>
+            <option value="manual">Manual (Player Setter)</option>
+          </select>
+        </div>
       </div>
 
       {errorMsg ? (
